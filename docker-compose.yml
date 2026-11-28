@@ -1,0 +1,7 @@
+services:
+  cura:
+    build: .
+    image: cura:latest
+    ports:
+      - "${CURA_PORT:-3000}:3000"
+    restart: unless-stopped

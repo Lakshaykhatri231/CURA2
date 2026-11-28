@@ -1,0 +1,194 @@
+/**
+ * Local-first record store.
+ * The prototype has no backend: records live in localStorage so that the whole
+ * journey survives a refresh. Every read/write is scoped by patientId.
+ */
+import { useSyncExternalStore } from 'react'
+import type { Consultation, CuraDB, LabReport, Patient, Prescription, TimelineEvent, VitalsRecord } from '@/types'
+import { createSeedDB, DB_VERSION } from '@/data/seed'
+
+const KEY = 'cura.db'
+const listeners = new Set<() => void>()
+let cache: CuraDB | null = null
+
+function load(): CuraDB {
+  if (cache) return cache
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null
+    if (raw) {
+      const parsed = JSON.parse(raw) as CuraDB
+      if (parsed.version === DB_VERSION) {
+        cache = parsed
+        return cache
+      }
+    }
+  } catch {
+    /* corrupted storage — fall through to a fresh seed */
+  }
+  cache = createSeedDB()
+  persist(cache)
+  return cache
+}
+
+function persist(db: CuraDB) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db))
+  } catch {
+    /* storage full or unavailable — the session still works in memory */
+  }
+}
+
+function commit(mutator: (db: CuraDB) => CuraDB) {
+  cache = mutator(load())
+  persist(cache)
+  listeners.forEach((l) => l())
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY) {
+      cache = null
+      cb()
+    }
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    listeners.delete(cb)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+export function useDB(): CuraDB {
+  return useSyncExternalStore(subscribe, load, load)
+}
+
+export const getDB = load
+
+/* ---------- selectors (pure) ---------- */
+
+const byDateDesc = <T extends { date: string }>(a: T, b: T) => b.date.localeCompare(a.date)
+
+export function patientRecords(db: CuraDB, patientId: string) {
+  return {
+    consultations: db.consultations.filter((c) => c.patientId === patientId).sort(byDateDesc),
+    prescriptions: db.prescriptions.filter((p) => p.patientId === patientId).sort(byDateDesc),
+    labReports: db.labReports.filter((l) => l.patientId === patientId).sort(byDateDesc),
+    vitals: db.vitals.filter((v) => v.patientId === patientId).sort(byDateDesc),
+  }
+}
+
+export function lastVisit(db: CuraDB, patientId: string): string | undefined {
+  return db.consultations
+    .filter((c) => c.patientId === patientId && c.status === 'completed')
+    .sort(byDateDesc)[0]?.date
+}
+
+export function activeMedications(db: CuraDB, patientId: string) {
+  const latest = db.prescriptions.filter((p) => p.patientId === patientId && p.status === 'approved').sort(byDateDesc)[0]
+  return latest ? { prescription: latest, medications: latest.medications } : undefined
+}
+
+export function timeline(db: CuraDB, patientId: string): TimelineEvent[] {
+  const r = patientRecords(db, patientId)
+  const events: TimelineEvent[] = []
+  for (const c of r.consultations) {
+    if (c.status !== 'completed') continue
+    events.push({
+      id: `t-${c.id}`,
+      date: c.date,
+      kind: 'consultation',
+      title: c.chiefComplaint,
+      detail: c.diagnosis.join(' · ') || 'Diagnosis not recorded',
+      refId: c.id,
+      origin: c.origin,
+    })
+  }
+  for (const p of r.prescriptions) {
+    if (p.status !== 'approved') continue
+    events.push({
+      id: `t-${p.id}`,
+      date: p.approvedAt ?? p.date,
+      kind: 'prescription',
+      title: `Prescription ${p.id}`,
+      detail: p.medications.map((m) => `${m.name} ${m.dosage}`.trim()).join(', ') || 'No medications',
+      refId: p.id,
+      origin: p.consultationId ? db.consultations.find((c) => c.id === p.consultationId)?.origin : undefined,
+    })
+  }
+  for (const l of r.labReports) {
+    const abnormal = l.tests.filter((x) => (x.high !== undefined && x.value > x.high) || (x.low !== undefined && x.value < x.low))
+    events.push({
+      id: `t-${l.id}`,
+      date: l.date,
+      kind: 'lab',
+      title: l.title,
+      detail: abnormal.length ? `${abnormal.length} outside range: ${abnormal.map((a) => a.name).join(', ')}` : 'All values within range',
+      refId: l.id,
+    })
+  }
+  return events.sort(byDateDesc)
+}
+
+/* ---------- mutations ---------- */
+
+export const actions = {
+  addPatient(p: Patient) {
+    commit((db) => ({ ...db, patients: [p, ...db.patients] }))
+  },
+  upsertConsultation(c: Consultation) {
+    commit((db) => {
+      const exists = db.consultations.some((x) => x.id === c.id)
+      return { ...db, consultations: exists ? db.consultations.map((x) => (x.id === c.id ? c : x)) : [c, ...db.consultations] }
+    })
+  },
+  patchConsultation(id: string, patch: Partial<Consultation>) {
+    commit((db) => ({ ...db, consultations: db.consultations.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
+  },
+  discardConsultation(id: string) {
+    commit((db) => ({
+      ...db,
+      consultations: db.consultations.filter((c) => c.id !== id),
+      prescriptions: db.prescriptions.filter((p) => !(p.consultationId === id && p.status === 'draft')),
+      vitals: db.vitals.filter((v) => v.consultationId !== id),
+    }))
+  },
+  upsertPrescription(p: Prescription) {
+    commit((db) => {
+      const exists = db.prescriptions.some((x) => x.id === p.id)
+      return { ...db, prescriptions: exists ? db.prescriptions.map((x) => (x.id === p.id ? p : x)) : [p, ...db.prescriptions] }
+    })
+  },
+  upsertVitals(v: VitalsRecord) {
+    commit((db) => {
+      const exists = db.vitals.some((x) => x.id === v.id)
+      return { ...db, vitals: exists ? db.vitals.map((x) => (x.id === v.id ? v : x)) : [v, ...db.vitals] }
+    })
+  },
+  /** Approve a draft: the only path by which a prescription becomes final. */
+  approvePrescription(rxId: string, finalRx: Prescription) {
+    const now = new Date().toISOString()
+    commit((db) => ({
+      ...db,
+      prescriptions: db.prescriptions.map((p) => (p.id === rxId ? { ...finalRx, status: 'approved', approvedAt: now } : p)),
+      consultations: db.consultations.map((c) =>
+        c.id === finalRx.consultationId
+          ? {
+              ...c,
+              status: 'completed',
+              completedAt: now,
+              diagnosis: finalRx.diagnosis ? finalRx.diagnosis.split(/;\s*/).filter(Boolean) : c.diagnosis,
+              followUp: finalRx.followUp || c.followUp,
+            }
+          : c,
+      ),
+    }))
+  },
+  resetDemo() {
+    cache = createSeedDB()
+    persist(cache)
+    listeners.forEach((l) => l())
+  },
+}
+
+export type { LabReport }
