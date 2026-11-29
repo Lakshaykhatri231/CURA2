@@ -443,7 +443,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                 </motion.div>
               ) : (
                 <motion.div key="mic" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">
-                  <MicButton size="xl" levels={audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
+                  <MicButton size="xl" levels={ai.sarvam ? sarvamSpeech.levels : audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
 
                   <div className="-mt-20 flex flex-col items-center">
                     <p className="text-[19px] font-medium tracking-[-0.01em] text-ink" aria-live="polite">

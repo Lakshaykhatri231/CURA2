@@ -15,6 +15,8 @@ const SILENCE_MS = 750 // pause that ends an utterance
 const MAX_UTTERANCE_MS = 25_000 // Sarvam's REST API takes up to 30 s
 const IDLE_RESET_MS = 12_000 // drop long silent recordings
 const TICK_MS = 60
+const BARS = 28 // matches useAudioLevel, for the mic animation
+const SILENT_BARS: number[] = Array(BARS).fill(0)
 
 export const sarvamDictationSupported = () =>
   typeof window !== 'undefined' && typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
@@ -31,6 +33,8 @@ export function useSarvamDictation<C = undefined>({ lang, onFinal, context }: Op
   const [pending, setPending] = useState(0)
   /** 0–1 microphone level, for the mic animation (one capture serves both) */
   const [level, setLevel] = useState(0)
+  /** Per-band 0–1 levels, same shape as useAudioLevel().levels */
+  const [levels, setLevels] = useState<number[]>(SILENT_BARS)
   const [error, setError] = useState<string | null>(null)
 
   const onFinalRef = useRef(onFinal)
@@ -67,6 +71,7 @@ export function useSarvamDictation<C = undefined>({ lang, onFinal, context }: Op
     void s.ctx.close().catch(() => {})
     setSpeaking(false)
     setLevel(0)
+    setLevels(SILENT_BARS)
   }, [])
 
   const upload = useCallback((blob: Blob, ctx: C | undefined) => {
@@ -128,6 +133,16 @@ export function useSarvamDictation<C = undefined>({ lang, onFinal, context }: Op
     const now = performance.now()
     const voice = rms > threshold
     setLevel(Math.min(1, rms * 9))
+    const freq = new Uint8Array(s.analyser.frequencyBinCount)
+    s.analyser.getByteFrequencyData(freq)
+    const step = Math.max(1, Math.floor((freq.length * 0.6) / BARS))
+    const bands: number[] = []
+    for (let i = 0; i < BARS; i++) {
+      let sum = 0
+      for (let j = 0; j < step; j++) sum += freq[i * step + j] ?? 0
+      bands.push(Math.min(1, (sum / step / 255) * 1.6))
+    }
+    setLevels(bands)
     if (voice) {
       u.lastVoice = now
       u.voiced++
@@ -213,6 +228,7 @@ export function useSarvamDictation<C = undefined>({ lang, onFinal, context }: Op
     interim,
     pending,
     level,
+    levels,
     error,
     start: () => void start(),
     stop,
