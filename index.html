@@ -59,50 +59,139 @@
   /* the nav logo: Cura's own mark beside the name */
   .nav__logo > svg { width: 26px; height: 26px; flex: none; }
 
-  /* hero: the consultation window on the lit ground with one soft light */
-  .hero__art { background:
-      radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
-      radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
-      var(--ground-bg); }
-  .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
   .hero__proof { font-size: var(--t-small); color: var(--ink); }
-  .d-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);
-           box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .45); text-align: left; }
-  .d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; color: #5d6268; white-space: nowrap; }
-  .d-win__dots { display: flex; gap: 6px; } .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdfe2; }
-  .d-win__body { display: grid; grid-template-columns: 150px 1fr; min-height: 420px; }
-  .d-side { padding: 14px 10px; border-right: 1px solid rgb(0 0 0 / .07); display: grid; align-content: start; gap: 2px; font-size: 13px; color: #4d5257; }
-  .d-side > span { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; }
-  .d-side > span.is-on { background: rgb(0 0 0 / .05); color: #16181a; font-weight: 500; }
-  .d-side > span i { width: 14px; height: 14px; border-radius: 4px; background: currentColor; opacity: .3; flex: none; }
-  .d-side .d-side__label { color: #6b7076; height: 26px; margin-top: 8px; }
-  .d-main { padding: 16px 18px; display: grid; align-content: start; gap: 12px; min-width: 0; padding-right: var(--ly-cut-room); }
-  .d-main__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .d-main__head h4 { font: 600 16px/1.2 var(--font-text); letter-spacing: -0.01em; margin: 0; color: inherit; }
-  .d-rows { display: grid; border-top: 1px solid rgb(0 0 0 / .07); }
-  .d-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; }
-  .d-who { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: #e4ece7; color: #1e4a3c; }
-  .d-who--p { background: #efe9dc; color: #6b4f1d; }
-  .d-row b { display: block; font-weight: 500; color: #16181a; }
-  .d-row small { color: #6b7076; font-size: 13px; }
-  .d-row s { color: #8a8f94; }
-  .d-chip { justify-self: end; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 13px; font-weight: 500; background: #e7f4ec; color: #17673f; white-space: nowrap; }
-  .d-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .d-chip--fix { background: #fdf0dc; color: #8a5300; }
-  .d-chip--out { background: #eeeeec; color: #5d6268; }
-  .d-chip--rec { background: #fbe6e3; color: #a3271b; }
-  .d-card { background: #fff; color: #16181a; border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text); text-align: left;
-            box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 18px 44px -20px rgb(0 0 0 / .45); }
-  .d-card h5 { margin: 0 0 4px; font: 600 14px/1.3 var(--font-text); }
-  .d-card__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
-  .d-note__line:first-of-type { border-top: 0; }
-  .d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e7f4ec; color: #17673f; font-style: normal; font-size: 13px; font-weight: 700; }
-  .d-note__line i.warn { background: #fdf0dc; color: #8a5300; }
-  .d-note__line b { font-weight: 500; color: #16181a; }
-  @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
-  @media (max-width: 1279px) { .d-win__body { grid-template-columns: 1fr; } .d-side { display: none; } .d-row:nth-child(n+6) { display: none; } }
-  @media (max-width: 639px) { .d-row:not(:nth-child(3)) { display: none; } }
+  /* hero: the triptych. Three sets of Cura's own screens (listening, the traced note, the signed prescription)
+     in its dark forest and mint, sized in % of the collage and set in container units, so a phone shows the same picture smaller */
+  /* the button keeps the page's one size (the nav's and the close's); it and its proof line stand on the column's left line,
+     and both outer columns fill the row, their words centred in it, so their tops meet */
+  .hero--triptych .hero__cta { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-4); }
+  .hero--triptych .hero__cta .btn.btn { height: var(--btn-h); padding-inline: var(--s-5); font-size: var(--t-body); }
+  .hero--triptych .hero__cta .hero__proof { color: var(--muted); }
+  /* the headline set large and heavy, "by voice" in Cura's forest with a mint marker drawn under it once on load */
+  .hero--triptych h1 { font-size: calc(var(--ly-scale) * clamp(44px, 3.4vw + 24px, 76px)); font-weight: 650; letter-spacing: -0.048em; line-height: 0.98; }
+  .h1-accent { white-space: nowrap; color: #1e4a3c;
+               background: linear-gradient(rgb(93 255 180 / .6), rgb(93 255 180 / .6)) no-repeat 0 88% / 0% .3em;
+               animation: h1-mark .9s .55s cubic-bezier(.22, 1, .36, 1) forwards; }
+  @keyframes h1-mark { to { background-size: 100% .3em; } }
+  @media (prefers-reduced-motion: reduce) { .h1-accent { animation: none; background-size: 100% .3em; } }
+  /* from 1024 up: the words and the button on the left six columns, the collage on the right six out to the right line */
+  @media (min-width: 1024px) {
+    .hero--triptych .hero__grid { grid-template-rows: 1fr auto 1fr; }
+    .hero--triptych .hero__grid > :first-child { grid-column: 1 / span 6; grid-row: 1; align-self: end; }
+    .hero--triptych .ly-collage { grid-column: 7 / span 6; grid-row: 1 / span 3; }
+    .hero--triptych .hero__cta { grid-column: 1 / span 6; grid-row: 2; align-self: start; margin-top: var(--s-6); }
+    .hero--triptych .hero__lead { max-width: 36ch; margin-top: var(--s-6); }
+  }
+  @media (max-width: 1023px) { .hero--triptych .hero__cta { align-items: stretch; gap: var(--s-3); } .hero--triptych .hero__cta .btn.btn { height: 48px; } }
+  .ly-collage { container-type: inline-size; isolation: isolate; }
+  .ly-collage::before { content: ""; position: absolute; z-index: -1; inset: 10% 8%; border-radius: 50%; pointer-events: none;
+                        background: radial-gradient(closest-side, rgb(93 255 180 / .30), rgb(47 109 88 / .14) 55%, transparent);
+                        filter: blur(36px); animation: pc-breathe 6s ease-in-out infinite; }
+  .ly-collage .ly-piece { box-shadow: 0 1px 2px rgb(10 30 22 / .1), 0 26px 56px -24px rgb(10 30 22 / .5); font: 400 max(13px, 2cqw)/1.35 var(--font-text); color: #16201b; }
+  /* each set's pieces come up out of a soft blur, one after another, when the set turns (no slide, no scale) */
+  .ly-collage.is-cycling > .ly-collage__set > .ly-piece { transition: opacity .7s var(--ease, ease), filter .7s var(--ease, ease); }
+  .ly-collage.is-cycling > .ly-collage__set:not(.is-on) > .ly-piece { opacity: 0; filter: blur(8px); transition-duration: .5s; }
+  .ly-collage.is-cycling > .ly-collage__set.is-on > .ly-piece:nth-child(2) { transition-delay: .12s; }
+  .ly-collage.is-cycling > .ly-collage__set.is-on > .ly-piece:nth-child(3) { transition-delay: .24s; }
+  @keyframes pc-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+  .pc-lbl { display: block; font: 500 max(13px, 1.75cqw)/1.2 var(--font-mono); color: #5d6a63; letter-spacing: .01em; }
+  .pc-mono { font: 500 max(13px, 1.8cqw)/1 var(--font-mono); }
+
+  /* set 1: the live stage, a mic whose ring of bars moves with the voice */
+  .ly-collage .pc-live { display: grid; grid-template-rows: auto 1fr auto; padding: 3.2cqw 3.6cqw; color: #e6f3ec;
+    background: radial-gradient(80% 70% at 50% 46%, #1c4a3b, #0b2019 72%), #0b2019; box-shadow: inset 0 0 0 1px rgb(93 255 180 / .16), 0 30px 64px -26px rgb(6 20 15 / .75); }
+  .pc-live__top { display: flex; align-items: center; justify-content: space-between; color: #9fc2b3; }
+  .pc-rec { display: inline-flex; align-items: center; gap: 1.2cqw; padding: .8cqw 1.8cqw; border-radius: 99px; background: rgb(93 255 180 / .12); color: #5dffb4; font-weight: 600; font-size: max(13px, 1.8cqw); }
+  .pc-rec i { width: 1.3cqw; height: 1.3cqw; min-width: 7px; min-height: 7px; border-radius: 50%; background: #5dffb4; box-shadow: 0 0 0 0 rgb(93 255 180 / .6); animation: pc-ping 1.6s ease-out infinite; }
+  @keyframes pc-ping { 0% { box-shadow: 0 0 0 0 rgb(93 255 180 / .65); } 100% { box-shadow: 0 0 0 1.6cqw rgb(93 255 180 / 0); } }
+  .pc-orb { position: relative; place-self: center; width: 30cqw; aspect-ratio: 1; display: grid; place-items: center; }
+  .pc-orb::before { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgb(93 255 180 / .45), transparent); filter: blur(14px); animation: pc-glow 2.2s ease-in-out infinite; }
+  @keyframes pc-glow { 0%, 100% { transform: scale(.9); opacity: .6; } 45% { transform: scale(1.15); opacity: 1; } 70% { transform: scale(1); opacity: .8; } }
+  .pc-orb__ring { position: absolute; inset: 0; }
+  .pc-orb__ring i { position: absolute; left: calc(50% - .3cqw); bottom: 50%; width: .6cqw; min-width: 2px; height: 5.4cqw; border-radius: 99px;
+    background: linear-gradient(to top, #2f6d58, #5dffb4); transform-origin: 50% 100%; rotate: calc(var(--r) * 10deg);
+    transform: translateY(-9.6cqw) scaleY(.3); animation: pc-voice 1s ease-in-out infinite; animation-delay: calc(var(--r) * -137ms); }
+  .pc-orb__ring i:nth-child(3n) { animation-duration: .78s; } .pc-orb__ring i:nth-child(3n+1) { animation-duration: 1.24s; }
+  .pc-orb__ring i:nth-child(4n) { animation-duration: .92s; } .pc-orb__ring i:nth-child(5n) { animation-duration: 1.4s; }
+  @keyframes pc-voice { 0%, 100% { transform: translateY(-9.6cqw) scaleY(.25); opacity: .45; } 40% { transform: translateY(-9.6cqw) scaleY(1); opacity: 1; } 65% { transform: translateY(-9.6cqw) scaleY(.55); opacity: .8; } }
+  .pc-orb__btn { position: relative; width: 15cqw; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #3f8569, #1e4a3c 70%); box-shadow: 0 0 0 .9cqw rgb(93 255 180 / .22), 0 2cqw 4cqw -1cqw rgb(0 0 0 / .5), inset 0 .3cqw 0 rgb(255 255 255 / .18);
+    animation: pc-beat 2.2s ease-in-out infinite; }
+  @keyframes pc-beat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.05); } }
+  .pc-orb__btn svg { width: 46%; height: 46%; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; }
+  .pc-live__cap { margin: 0; text-align: center; font: 500 max(13px, 2.5cqw)/1.3 var(--font-text); color: #f2f8f5; }
+  .pc-live__cap mark { background: rgb(93 255 180 / .18); color: #5dffb4; padding: 0 .6cqw; border-radius: .6cqw; }
+  .ly-collage.is-ui-paused :is(.pc-orb__ring i, .pc-orb::before, .pc-orb__btn, .pc-rec i) { animation-play-state: paused; }
+
+  .ly-collage .pc-tx { background: #fff; padding: 3cqw 3.2cqw; display: grid; align-content: start; gap: 1.4cqw; }
+  .pc-tx__ln { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.4cqw; padding-top: 1.4cqw; border-top: 1px solid #ecebe6; }
+  .pc-tx__ln b { font: 600 max(13px, 1.7cqw)/1 var(--font-mono); color: #1e4a3c; background: #e4efe9; padding: .6cqw .9cqw; border-radius: .7cqw; }
+  .pc-tx__ln span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-tx__ln s { color: #9a9f9b; }
+  .pc-tx__ln em { font-style: normal; font-size: max(13px, 1.6cqw); font-weight: 500; color: #17673f; }
+  .pc-tx__ln.is-out { color: #8a8f8b; } .pc-tx__ln.is-out b { background: #f0efeb; color: #8a8f8b; } .pc-tx__ln.is-out em { color: #8a8f8b; }
+  .pc-tx__ln.is-fix em { color: #8a5300; }
+  .ly-collage .pc-tok { background: #fff; padding: 2cqw; display: flex; align-items: center; gap: 1.8cqw; }
+  .pc-tok__n { flex: none; display: grid; place-items: center; width: 7cqw; aspect-ratio: 1; border-radius: 1.6cqw; background: #0f2a21; color: #5dffb4; font: 700 max(15px, 3.2cqw)/1 var(--font-text); text-shadow: 0 0 12px rgb(93 255 180 / .6); }
+  .pc-tok__who { display: grid; min-width: 0; } .pc-tok__who b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pc-tok__who small { color: #5d6a63; font-size: max(13px, 1.6cqw); }
+  .pc-allergy { margin-left: auto; flex: none; padding: .5cqw 1.4cqw; border-radius: 99px; background: #fbe6e3; color: #a3271b; font-weight: 600; font-size: max(13px, 1.6cqw); }
+
+  /* set 2: the note, every fact marked and traced to its line */
+  .ly-collage .pc-note { background: #fffdf8; padding: 3.6cqw 4cqw; display: grid; align-content: start; gap: 2cqw; }
+  .pc-note h4 { margin: 0; font: 650 max(15px, 3.1cqw)/1.15 var(--font-text); letter-spacing: -0.02em; color: #0f2a21; }
+  .pc-note__sec { display: grid; gap: .6cqw; padding-top: 1.6cqw; border-top: 1px solid #ecebe6; }
+  .pc-note__sec small { font: 600 max(13px, 1.6cqw)/1 var(--font-text); color: #5d6a63; }
+  .pc-note__sec p { margin: 0; }
+  .pc-note mark, .pc-ev mark { background: #e3f3ea; color: #17673f; padding: 0 .5cqw; border-radius: .5cqw; font-weight: 600; }
+  .pc-note mark.is-on { background: #5dffb4; color: #0f2a21; box-shadow: 0 0 0 .35cqw rgb(93 255 180 / .35); }
+  .pc-note mark.is-bad { background: #fbe6e3; color: #a3271b; }
+  .pc-note__src { display: flex; align-items: center; gap: 1cqw; padding-top: 1.6cqw; border-top: 1px solid #ecebe6; color: #5d6a63; font-size: max(13px, 1.6cqw); }
+  .pc-note__src b { font: 600 max(12px, 1.5cqw)/1 var(--font-mono); color: #1e4a3c; background: #e4efe9; padding: .6cqw .9cqw; border-radius: .7cqw; }
+  .pc-note sup { font: 600 max(10px, 1.3cqw)/1 var(--font-mono); color: #2f6d58; margin-left: .3cqw; vertical-align: .9em; }
+  .ly-collage .pc-ev { background: #0f2a21; color: #e6f3ec; padding: 2.6cqw 3cqw; display: grid; gap: 1.4cqw; box-shadow: inset 0 0 0 1px rgb(93 255 180 / .22), 0 26px 56px -24px rgb(6 20 15 / .7); }
+  .pc-ev__head { display: flex; align-items: center; gap: 1.4cqw; color: #9fc2b3; font-size: max(13px, 1.6cqw); }
+  .pc-ev__head b { font: 600 max(13px, 1.7cqw)/1 var(--font-mono); color: #0f2a21; background: #5dffb4; padding: .6cqw .9cqw; border-radius: .7cqw; }
+  .pc-ev p { margin: 0; font-size: max(13px, 2.1cqw); }
+  .pc-ev mark { background: rgb(93 255 180 / .2); color: #5dffb4; }
+  .pc-ev__fix { color: #f2c46d; font-size: max(13px, 1.6cqw); font-weight: 500; }
+  .ly-collage .pc-lab { background: #fff; padding: 2.8cqw 3.2cqw; display: grid; align-content: start; gap: 1.6cqw; }
+  .pc-lab__row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1.6cqw; padding-top: 1.4cqw; border-top: 1px solid #ecebe6; }
+  .pc-lab__row b { font-weight: 600; } .pc-lab__row em { font-style: normal; font-weight: 600; font-size: max(13px, 1.6cqw); padding: .4cqw 1.2cqw; border-radius: 99px; }
+  .pc-lab__row.is-low b { color: #a3271b; } .pc-lab__row.is-low em { background: #fbe6e3; color: #a3271b; }
+  .pc-lab__row.is-ok em { background: #e3f3ea; color: #17673f; }
+
+  /* set 3: the prescription signed, the next token called */
+  .ly-collage .pc-rx { background: #fffdf8; padding: 3.6cqw 4cqw; display: flex; flex-direction: column; gap: 1.8cqw; }
+  .pc-rx__dx { margin: 0; display: grid; gap: .4cqw; font-weight: 600; color: #0f2a21; } .pc-rx__dx small { font-weight: 600; color: #5d6a63; font-size: max(13px, 1.6cqw); }
+  .pc-rx__adv { margin: 0; color: #3d4741; }
+  .pc-rx__foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; padding-top: 2cqw; border-top: 1px dashed #d9d6cd; }
+  .pc-rx__sig { font: italic 500 max(16px, 3cqw)/1 Georgia, serif; color: #1e4a3c; }
+  .pc-rx__head { display: grid; gap: .4cqw; padding-bottom: 2cqw; border-bottom: 2px solid #0f2a21; }
+  .pc-rx__head b { font: 650 max(15px, 2.8cqw)/1.15 var(--font-text); letter-spacing: -0.02em; color: #0f2a21; } .pc-rx__head small { color: #5d6a63; font-size: max(13px, 1.6cqw); }
+  .pc-rx__sym { font: 600 max(22px, 5.2cqw)/1 Georgia, serif; color: #1e4a3c; }
+  .pc-rx__med { display: grid; gap: .3cqw; padding-left: 2cqw; border-left: .5cqw solid #5dffb4; } .pc-rx__med b { font-weight: 600; } .pc-rx__med span { color: #5d6a63; }
+  .pc-stamp { padding: 1.2cqw 2.6cqw; border: .45cqw solid #2f6d58; border-radius: 1.4cqw; color: #2f6d58; rotate: -7deg;
+              font: 700 max(14px, 2.6cqw)/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; background: rgb(93 255 180 / .12); }
+  .ly-collage .pc-checks { background: #fff; padding: 2.8cqw 3cqw; display: grid; gap: 1.6cqw; }
+  .pc-checks__ln { display: flex; align-items: center; gap: 1.4cqw; }
+  .pc-checks__ln i { flex: none; width: 2.8cqw; min-width: 16px; aspect-ratio: 1; border-radius: 50%; background: #1e4a3c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 8.2 2.3 2.3 4.7-5' fill='none' stroke='%235dffb4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat; }
+  .ly-collage .pc-call { display: grid; align-content: center; gap: 1cqw; padding: 3cqw 3.6cqw; color: #e6f3ec;
+    background: radial-gradient(90% 90% at 20% 30%, #1c4a3b, #06140f 75%); box-shadow: inset 0 0 0 1px rgb(93 255 180 / .2), 0 30px 64px -26px rgb(6 20 15 / .75); }
+  .pc-call__lbl { color: #9fc2b3; font: 500 max(13px, 1.7cqw)/1 var(--font-mono); }
+  .pc-call__n { font: 700 13cqw/0.95 var(--font-text); letter-spacing: -0.04em; color: #5dffb4; text-shadow: 0 0 2cqw rgb(93 255 180 / .55), 0 0 6cqw rgb(93 255 180 / .3); }
+  .pc-call__who { font-weight: 500; color: #f2f8f5; }
+
+  /* a phone shows set one only (layout.js): fewer lines, so the 13px floor never runs a piece past its frame */
+  @media (max-width: 639px) {
+    .ly-collage__set > .pc-live.pc-live { left: 0 !important; top: 0 !important; width: 100% !important; height: 66% !important; }
+    .ly-collage__set > .pc-tx.pc-tx { left: 6% !important; top: 70% !important; width: 88% !important; height: auto !important; padding: 12px 14px; gap: 8px; }
+    .ly-collage__set > .pc-tok, .pc-tx .pc-lbl, .pc-tx__ln.is-out, .pc-tx__ln:nth-of-type(n+5), .pc-tx__ln:nth-of-type(2) { display: none; }
+    .pc-tx__ln:nth-of-type(3) { border-top: 0; padding-top: 0; }
+    .pc-live__cap { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ly-collage::before, .pc-orb__ring i, .pc-orb::before, .pc-orb__btn, .pc-rec i, .ly-collage.is-cycling > .ly-collage__set > .ly-piece { transition: none; filter: none; }
+  }
 
   /* the app frame: the queue beside the open note, one window across the wrap */
   .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
@@ -136,6 +225,14 @@
   @media (min-width: 640px) and (max-width: 1279px) { #features .panel { --p-h: 300px; } }
   @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
 
+  /* the voice card in Cura's own green: a forest orb lit from inside, the wave in mint while Cura speaks */
+  #features .ui-voice { --u-accent: #2f6d58; }
+  #features .ui-voice__orb { background: radial-gradient(circle at 36% 30%, #b8ffdc 0%, #5dffb4 16%, #2f6d58 46%, #0f2a21 82%); }
+  #features .ui-voice__orb::before, #features .ui-voice__orb::after { opacity: .18; }
+  #features .ui-voice.is-talking .ui-voice__orb { box-shadow: 0 0 0 4px var(--u-bg), 0 0 0 5.5px #2f6d58, 0 0 0 12px rgb(93 255 180 / .22), 0 0 32px rgb(93 255 180 / .35); }
+  #features .ui-voice.is-talking .ui-voice__wave i { background: linear-gradient(#2f6d58, #5dffb4); }
+  #features .ui-voice__top .ui-chip { background: #e3f3ea; color: #17673f; border-color: transparent; }
+
   /* the prescription review screen that assembles in the scene: a light screen on the dark band */
   .cura-rx { --card: #ffffff; --surface: #f3f1ec; --ink: #16181a; --muted: #5d6268; --line: #e3e0d8; color: var(--ink); }
   .cura-rx .pl__bar { display: flex; align-items: center; gap: 12px; padding: 0 14px; color: var(--muted); white-space: nowrap; }
@@ -164,14 +261,41 @@
   .cura-rx .ev b { font-weight: 600; font-family: var(--font-mono); font-size: 13px; color: #1e4a3c; }
   .cura-rx .ev--flag { background: #fbf0da; } .cura-rx .ev--flag b { color: #8a5a12; }
 
-  /* the browsers that run Cura, beside the questions */
-  .browsers { display: flex; gap: var(--s-4); margin-top: var(--s-6); }
-  .browsers__line { margin-top: var(--s-5); max-width: 34ch; }
+  /* the questions: one card each, the browsers card in Cura's green first */
+  .faq-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+  .faq-card { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-5) var(--s-6); border-radius: var(--r-lg);
+              background: var(--surface); transition: transform .35s var(--ease-out, ease), box-shadow .35s; }
+  .faq-card:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -24px rgb(15 42 33 / .35); }
+  .faq-card h3 { font: 600 var(--t-lead)/1.3 var(--font-text); letter-spacing: -0.015em; }
+  .faq-card p { color: var(--ink); }
+  .faq-card--lead { background: #0f2a21; color: #f6f4ee; }
+  .faq-card--lead p { color: #e4eee9; }
+  .faq-card__icons { display: flex; gap: var(--s-3); margin-bottom: var(--s-2); }
+  @media (max-width: 1023px) { .faq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* a short window: the questions take the room they need instead of running into the footer */
+  @media (max-height: 820px) { main > section#faq, footer.closing.foot { height: auto; min-height: 100vh; } footer.closing.foot > .wrap { height: auto; } }
+  @media (max-width: 639px) { .faq-grid { grid-template-columns: minmax(0, 1fr); align-content: stretch; flex: 1 1 auto; } .faq-card { padding: var(--s-5); justify-content: center; } #faq { --hm: 2; } #faq > .wrap { display: flex; flex-direction: column; } }
+
+  /* the footer: Cura's dark green with the app's mint accent */
+  .foot { --bg: #0b2019; --surface: #12322a; --ink: #f2f7f4; --muted: #9fb8ad; --line: rgb(255 255 255 / .1); --line-strong: rgb(255 255 255 / .2);
+          --action: #1e4a3c; --action-ink: #f6f4ee; --accent: #5dffb4;
+          background:
+            radial-gradient(60% 50% at 85% 0%, rgb(93 255 180 / .12), transparent 70%),
+            radial-gradient(50% 60% at 0% 100%, rgb(47 109 88 / .35), transparent 70%),
+            #0b2019; }
+  .foot .btn--primary { box-shadow: 0 0 0 1px rgb(93 255 180 / .55), 0 0 36px -8px rgb(93 255 180 / .6); }
+  .foot .btn--secondary { --action: #f2f7f4; border-color: rgb(255 255 255 / .2); color: #f2f7f4; background: transparent; }
+  .foot .btn--secondary:hover { border-color: #5dffb4; color: #5dffb4; }
+  .section-head--split > .foot__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); max-width: none; }
+  .foot .footer__col a { color: var(--ink); opacity: .82; } .foot .footer__col a:hover { opacity: 1; color: #5dffb4; }
+  @media (max-width: 639px) { .section-head--split > .foot__actions { width: 100%; } .foot__actions > .btn { width: 100%; justify-content: center; } }
+  .foot__status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+  .foot__status i { width: 8px; height: 8px; border-radius: 50%; background: #5dffb4; box-shadow: 0 0 10px #5dffb4; }
 </style>
 </head>
-<body>
+<body class="bg-topglow">
 <!-- type: software (Cura, a voice clinical assistant prototype for OPD doctors)
-     deal: hero collage, nav nav-centre, close close-type, footer footer-statement, rhythm dark-band,
+     deal: hero triptych (re-dealt from collage), nav nav-centre, close close-type (no word), footer footer-dark, rhythm dark-band,
            buttons arrow, mark: Cura's own logo (replaces the dealt "stack"), ground sage
      palette: Cura's own colours (start.mjs brand: paper #f6f4ee, ink #1a1d1b, forest #1e4a3c) in place of
            the dealt white-link-blue, which clashes with the client's green logo; type manrope
@@ -194,41 +318,91 @@
 </header>
 
 <main id="top">
-  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <h1 id="hero-h">Voice clinical notes for OPD doctors in India</h1>
-        <p class="hero__lead">Talk to your patient in Hindi, English or Hinglish. Cura writes the clinical note and the prescription draft, with every fact linked to the line it came from.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="/app">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#product">See the note</a></div>
-        <p class="hero__proof">Runs in Chrome or Edge. No install, no account, no API key.</p>
+      <div class="span-3">
+        <h1 id="hero-h">Clinical notes <span class="h1-accent">by voice</span> for OPDs</h1>
+        <p class="hero__lead">Talk to your patient in Hindi, English or Hinglish. Cura drafts the note and the prescription, each fact linked to the line it came from.</p>
       </div>
-      <div class="hero__art span-6 start-7" role="img" aria-label="Cura's live consultation for token 21: the transcript with a corrected fever duration and small talk left out, and the clinical note drafted from it">
-        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
-          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Cura · Token 21 · Ramesh Kumar Sharma</span></div>
-          <div class="d-win__body">
-            <div class="d-side">
-              <span><i></i>Queue</span><span class="is-on"><i></i>Consult</span><span><i></i>Notes</span><span><i></i>Records</span>
-              <span class="d-side__label">OPD Room 3</span><span><i></i>Token 22</span><span><i></i>Token 23</span>
+      <div class="ly-collage span-6 start-4" role="img" aria-label="Cura during a consultation for token 21: listening in Hinglish, then the clinical note with each fact linked to its transcript line, then the signed prescription and token 22 called">
+        <!-- set 1: listening -->
+        <div class="ly-collage__set is-on">
+          <div class="ly-piece pc-live" style="left: 4%; top: 5%; width: 58%; height: 64%">
+            <div class="pc-live__top"><span class="pc-rec"><i></i>Listening</span><span class="pc-mono">04:12</span></div>
+            <div class="pc-orb" aria-hidden="true">
+              <div class="pc-orb__ring"><i style="--r:0"></i><i style="--r:1"></i><i style="--r:2"></i><i style="--r:3"></i><i style="--r:4"></i><i style="--r:5"></i><i style="--r:6"></i><i style="--r:7"></i><i style="--r:8"></i><i style="--r:9"></i><i style="--r:10"></i><i style="--r:11"></i><i style="--r:12"></i><i style="--r:13"></i><i style="--r:14"></i><i style="--r:15"></i><i style="--r:16"></i><i style="--r:17"></i><i style="--r:18"></i><i style="--r:19"></i><i style="--r:20"></i><i style="--r:21"></i><i style="--r:22"></i><i style="--r:23"></i><i style="--r:24"></i><i style="--r:25"></i><i style="--r:26"></i><i style="--r:27"></i><i style="--r:28"></i><i style="--r:29"></i><i style="--r:30"></i><i style="--r:31"></i><i style="--r:32"></i><i style="--r:33"></i><i style="--r:34"></i><i style="--r:35"></i></div>
+              <span class="pc-orb__btn"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span>
             </div>
-            <div class="d-main">
-              <div class="d-main__head"><h4>Live transcript</h4><span class="d-chip d-chip--rec">Listening</span></div>
-              <div class="d-rows">
-                <div class="d-row"><span class="d-who d-who--p">P</span><div><b>Traffic bahut tha, match bhi dekha</b><small>Patient · T2</small></div><span class="d-chip d-chip--out">Left out</span></div>
-                <div class="d-row"><span class="d-who">D</span><div><b>Pichli baar fever tha. Ab kaisa hai?</b><small>Doctor · T3</small></div><span class="d-chip">Clinical</span></div>
-                <div class="d-row"><span class="d-who d-who--p">P</span><div><b>Pichle <s>3 din</s> 4 din se bukhar hai</b><small>Patient · T4</small></div><span class="d-chip d-chip--fix">Corrected</span></div>
-                <div class="d-row"><span class="d-who d-who--p">P</span><div><b>Raat ko 102 tak jaata hai</b><small>Patient · T6</small></div><span class="d-chip">Clinical</span></div>
-                <div class="d-row"><span class="d-who">D</span><div><b>Temperature 101.4, BP 136 by 86</b><small>Doctor · T7</small></div><span class="d-chip">Vitals</span></div>
-                <div class="d-row"><span class="d-who">D</span><div><b>Cura, report kholo</b><small>Doctor · T11</small></div><span class="d-chip d-chip--out">Command</span></div>
-              </div>
-            </div>
+            <p class="pc-live__cap">“Pichle <mark>4 din</mark> se bukhar hai”</p>
+          </div>
+          <div class="ly-piece pc-tx" style="left: 50%; top: 40%; width: 46%; height: 56%">
+            <span class="pc-lbl">Live transcript</span>
+            <div class="pc-tx__ln is-out"><b>T2</b><span>Traffic bahut tha aaj</span><em>Left out</em></div>
+            <div class="pc-tx__ln"><b>T3</b><span>Ab bukhar kaisa hai?</span><em>Doctor</em></div>
+            <div class="pc-tx__ln is-fix"><b>T4</b><span>Pichle <s>3 din</s> 4 din se</span><em>Corrected</em></div>
+            <div class="pc-tx__ln"><b>T6</b><span>Raat ko 102 tak jaata hai</span><em>Clinical</em></div>
+            <div class="pc-tx__ln"><b>T7</b><span>Temp 101.4, BP 136/86</span><em>Vitals</em></div>
+            <div class="pc-tx__ln is-out"><b>T11</b><span>Cura, report kholo</span><em>Command</em></div>
+            <div class="pc-tx__ln"><b>T12</b><span>Platelets thode kam hain</span><em>Clinical</em></div>
+          </div>
+          <div class="ly-piece pc-tok" style="left: 6%; top: 74%; width: 40%">
+            <span class="pc-tok__n">21</span>
+            <span class="pc-tok__who"><b>Ramesh Sharma</b><small>58 y · Room 3</small></span>
+            <span class="pc-allergy">Sulfa</span>
           </div>
         </div>
-        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
-          <div class="d-card__row"><h5>Clinical note</h5><span class="d-chip" data-step data-step-at="4">Draft ready</span></div>
-          <div class="d-note__line" data-step><i>✓</i><span><b>Fever for 4 days</b>, from T4</span></div>
-          <div class="d-note__line" data-step><i class="warn">!</i><span><b>Platelets 1.1 lakh</b>, below range</span></div>
-          <div class="d-note__line" data-step><i>✓</i><span><b>2 lines</b> of small talk left out</span></div>
+        <!-- set 2: the note, every fact traced -->
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece pc-note" style="left: 4%; top: 5%; width: 58%">
+            <span class="pc-lbl">Clinical note · draft</span>
+            <h4>Ramesh Kumar Sharma</h4>
+            <div class="pc-note__sec"><small>Complaint</small><p>Fever for <mark class="is-on">4 days</mark><sup>T4</sup>, up to <mark>102 °F at night</mark><sup>T6</sup>. No cough.</p></div>
+            <div class="pc-note__sec"><small>Examination</small><p>Temp <mark>101.4 °F</mark>, BP <mark>136/86</mark><sup>T7</sup>, pulse 96.</p></div>
+            <div class="pc-note__sec"><small>Investigations</small><p><mark class="is-bad">Platelets 1.1 lakh</mark><sup>CBC</sup>, NS1 negative.</p></div>
+            <div class="pc-note__sec"><small>Plan</small><p>Paracetamol 650 mg, ORS, fluids. Repeat CBC in 2 days.</p></div>
+            <div class="pc-note__src"><span>Traced to</span><b>T4</b><b>T6</b><b>T7</b><b>CBC</b></div>
+          </div>
+          <div class="ly-piece pc-ev" style="left: 54%; top: 9%; width: 42%">
+            <span class="pc-ev__head"><b>T4</b>Patient · 00:42</span>
+            <p>“Pichle 3 din… nahi, <mark>4 din</mark> se bukhar hai”</p>
+            <span class="pc-ev__fix">Corrected from 3 days</span>
+          </div>
+          <div class="ly-piece pc-lab" style="left: 46%; top: 54%; width: 50%; height: 42%">
+            <span class="pc-lbl">CBC · from the nurse station</span>
+            <div class="pc-lab__row is-low"><span>Platelets</span><b>1.1 lakh</b><em>Low</em></div>
+            <div class="pc-lab__row is-ok"><span>Dengue NS1</span><b>Negative</b><em>Clear</em></div>
+            <div class="pc-lab__row is-ok"><span>Haemoglobin</span><b>13.4 g/dL</b><em>Normal</em></div>
+            <div class="pc-lab__row is-ok"><span>WBC</span><b>4,200</b><em>Normal</em></div>
+          </div>
         </div>
+        <!-- set 3: signed, next token called -->
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece pc-rx" style="left: 4%; top: 5%; width: 48%; height: 88%">
+            <div class="pc-rx__head"><b>Dr. Kavya Menon</b><small>MBBS, MD · OPD Room 3</small></div>
+            <p class="pc-rx__dx"><small>Diagnosis</small>Viral fever with low platelets</p>
+            <span class="pc-rx__sym">℞</span>
+            <div class="pc-rx__med"><b>Paracetamol 650 mg</b><span>1-1-1 after food · 3 days</span></div>
+            <div class="pc-rx__med"><b>ORS, 1 sachet in 1 L</b><span>3 times a day · 3 days</span></div>
+            <div class="pc-rx__med"><b>Repeat CBC</b><span>In 2 days</span></div>
+            <p class="pc-rx__adv">Fluids and rest. Avoid ibuprofen.</p>
+            <div class="pc-rx__foot"><span class="pc-rx__sig">K. Menon</span><span class="pc-stamp">Signed</span></div>
+          </div>
+          <div class="ly-piece pc-checks" style="left: 48%; top: 11%; width: 48%">
+            <span class="pc-lbl">Before you sign</span>
+            <div class="pc-checks__ln"><i></i>Sulfa allergy: no conflict</div>
+            <div class="pc-checks__ln"><i></i>Every dose complete</div>
+            <div class="pc-checks__ln"><i></i>9 facts linked to evidence</div>
+          </div>
+          <div class="ly-piece pc-call" style="left: 50%; top: 56%; width: 46%; height: 40%">
+            <span class="pc-call__lbl">Now calling</span>
+            <span class="pc-call__n">22</span>
+            <span class="pc-call__who">Priya Nair · Room 3</span>
+          </div>
+        </div>
+      </div>
+      <div class="span-3 start-10 hero__cta">
+        <a class="btn btn--primary" href="/app">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <p class="hero__proof">Runs in Chrome or Edge.<br>No install, no account.</p>
       </div>
     </div></div>
   </section>
@@ -425,40 +599,64 @@
 
   <section class="section" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
-      <div class="grid">
-        <div class="span-5">
-          <h2 id="faq-h">Questions</h2>
-          <div class="browsers">
+      <div class="section-head section-head--split">
+        <div>
+          <h2 id="faq-h">Questions about Cura</h2>
+          <p>What the demo does, what it does not, and where your data stays.</p>
+        </div>
+      </div>
+      <div class="faq-grid">
+        <article class="faq-card faq-card--lead">
+          <div class="faq-card__icons">
             <span class="ic-tile ic-tile--56"><img class="ic ic-48" src="/assets/icons/chrome.svg" alt="Chrome" width="48" height="48"></span>
             <span class="ic-tile ic-tile--56"><img class="ic ic-48" src="/assets/icons/microsoft-edge.svg" alt="Microsoft Edge" width="48" height="48"></span>
           </div>
-          <p class="browsers__line">Voice input runs in Chrome and Microsoft Edge, on a computer or Android.</p>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>What happens in other browsers?</h3><p>The demo still works: a labelled demo mode types out a sample Hinglish consultation instead of listening.</p></div>
-          <div class="faq__item"><h3>Does an AI service read the clinical notes?</h3><p>No. The browser turns speech into text, then a rule-based engine on your device builds the note. No AI service is called.</p></div>
-          <div class="faq__item"><h3>Is any clinical data in the demo real?</h3><p>No. Every patient, doctor and record is fictional, and it all stays in your browser’s storage.</p></div>
-          <div class="faq__item"><h3>Is the ABDM sync feature connected?</h3><p>No. The ABDM-style sync is simulated: it builds a FHIR bundle, encrypts and hashes it in the browser and logs a local receipt.</p></div>
-          <div class="faq__item"><h3>Can a clinical note be wrong?</h3><p>It can miss things, which is why it stays a draft. What Cura cannot find is flagged and left blank, never guessed.</p></div>
-        </div>
+          <h3>Which browsers run Cura’s voice input?</h3>
+          <p>Chrome and Microsoft Edge, on a computer or an Android phone.</p>
+        </article>
+        <article class="faq-card">
+          <h3>What happens in other browsers?</h3>
+          <p>The demo still works: a labelled demo mode types out a sample Hinglish consultation instead of listening.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Does an AI service read the clinical notes?</h3>
+          <p>No. The browser turns speech into text, then a rule-based engine on your device builds the note.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Is any clinical data in the demo real?</h3>
+          <p>No. Every patient, doctor and record is fictional, and it all stays in your browser’s storage.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Is the ABDM sync feature connected?</h3>
+          <p>No. It is simulated: Cura builds a FHIR bundle, encrypts and hashes it in the browser and logs a local receipt.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Can a clinical note be wrong?</h3>
+          <p>It can miss things, so it stays a draft. What Cura cannot find is flagged and left blank, never guessed.</p>
+        </article>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+<footer class="footer closing footer--dark ground-inverse foot" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">Run a consultation in the demo</h2>
-        <p>It opens in your browser. Talk in Chrome or Edge, or play the sample in any browser.</p>
+    <div class="closing__cta">
+      <div class="section-head section-head--split">
+        <div>
+          <h2 id="close-h">Run a consultation in the Cura demo</h2>
+          <p>It opens in your browser. Talk in Chrome or Edge, or play the sample in any browser.</p>
+        </div>
+        <div class="foot__actions">
+          <a class="btn btn--primary btn--lg" href="/app">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary btn--lg" href="/display">See the waiting-room display</a>
+        </div>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="/app">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
       <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E4A3C"/><path d="M21.5 11.2a7 7 0 1 0 0 9.6" fill="none" stroke="#F6F4EE" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.7" fill="#C9E4D6"/></svg>Cura</a>
+        <div class="span-5 stack-4">
+          <a class="nav__logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5DFFB4"/><path d="M21.5 11.2a7 7 0 1 0 0 9.6" fill="none" stroke="#0F2A21" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.7" fill="#0F2A21"/></svg>Cura</a>
           <p class="footer__lede">A voice-first clinical assistant prototype for Indian OPDs, built for Build for Bharat.</p>
         </div>
         <div class="span-2 start-7 footer__col"><h3>Product</h3><ul><li><a href="#product">Note</a></li><li><a href="#features">Features</a></li><li><a href="#review">Safety</a></li><li><a href="#faq">Questions</a></li></ul></div>
@@ -466,7 +664,7 @@
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Cura · a prototype with fictional data, not for clinical use</span>
-        <div class="socials"></div>
+        <span class="foot__status"><i aria-hidden="true"></i>Demo online</span>
       </div>
     </div>
   </div>

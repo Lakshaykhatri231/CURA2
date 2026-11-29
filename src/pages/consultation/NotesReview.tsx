@@ -162,7 +162,7 @@ export function NotesReview({ c, patient, db, readOnly = false }: { c: Consultat
                 <PanelButton icon={<History />} label="History" hotkey="H" active={panel === 'history'} onClick={() => setPanel((p) => (p === 'history' ? undefined : 'history'))} />
               </div>
             </div>
-            <h2 className="display mt-4 text-[30px]">Clinical note for {patient.name}</h2>
+            <h2 className="display mt-4 text-[26px]">Clinical note for {patient.name}</h2>
             {excluded && (excluded.offTopic > 0 || excluded.commands > 0) && (
               <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] text-muted" data-testid="excluded-count">
                 <EyeOff className="size-3.5" aria-hidden="true" />

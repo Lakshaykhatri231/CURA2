@@ -99,11 +99,12 @@
 }
 
 @layer components {
+  /* Headings: the same sans as the rest of the app, set heavier and tighter */
   .display {
-    font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.02;
+    font-family: var(--font-sans);
+    font-weight: 650;
+    letter-spacing: -0.028em;
+    line-height: 1.08;
   }
   .eyebrow {
     @apply text-[11px] font-semibold uppercase text-muted;
@@ -271,7 +272,7 @@ mark.tm-good {
 .live-stage[data-live='true'] {
   background-image:
     radial-gradient(38% 46% at 50% 44%, rgb(255 255 255 / 0.95), transparent 72%),
-    radial-gradient(70% 60% at 50% 115%, #f8e4dd, transparent 70%),
+    radial-gradient(70% 60% at 50% 115%, #d7f5e6, transparent 70%),
     radial-gradient(circle at 1px 1px, rgb(15 42 33 / 0.055) 1px, transparent 0);
 }
 

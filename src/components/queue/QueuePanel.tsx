@@ -209,7 +209,7 @@ export function QueuePanel({ db }: { db: CuraDB }) {
               {inRoom ? (
                 <motion.div key={`in-${inRoom.token}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.5, ease: EASE }} className="flex flex-1 flex-col items-center justify-center pt-4 text-center">
                   <Token token={inRoom.token} size="live" tone="glow" />
-                  <div className="display mt-4 max-w-full truncate text-[34px] leading-[1.05] text-white sm:text-[40px]">{name(inRoom)}</div>
+                  <div className="display mt-4 max-w-full truncate text-[28px] leading-[1.05] text-white sm:text-[32px]">{name(inRoom)}</div>
                   <div className="mt-1.5 max-w-full truncate text-[14px] text-white/60">{inRoom.visitReason}</div>
                   <div className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] text-neon/80">
                     {inRoom.status === 'called' ? (
@@ -244,7 +244,7 @@ export function QueuePanel({ db }: { db: CuraDB }) {
                     </svg>
                     <span className="q-glow-text tabular font-mono text-[52px] font-semibold">{Math.ceil(remaining / 1000)}</span>
                   </div>
-                  <div className="display mt-5 text-[30px] leading-none text-white">{pending.pausedRemaining !== undefined ? 'Call on hold' : 'Room is free'}</div>
+                  <div className="display mt-5 text-[26px] leading-none text-white">{pending.pausedRemaining !== undefined ? 'Call on hold' : 'Room is free'}</div>
                   <div className="mt-2 text-[13.5px] text-white/60">
                     Token {next.token} · {name(next)} {pending.pausedRemaining !== undefined ? 'when you resume' : `in ${Math.ceil(remaining / 1000)}s`}
                   </div>
@@ -257,7 +257,7 @@ export function QueuePanel({ db }: { db: CuraDB }) {
                   <span className="q-breathe grid size-[120px] place-items-center rounded-full border border-dashed border-neon/30 text-neon/70">
                     <DoorOpen className="size-11" strokeWidth={1.25} />
                   </span>
-                  <div className="display mt-5 text-[30px] leading-none text-white">Room is free</div>
+                  <div className="display mt-5 text-[26px] leading-none text-white">Room is free</div>
                   <div className="mt-2 text-[13.5px] text-white/60">{next ? `Token ${next.token} · ${name(next)} is next` : 'Nobody is waiting'}</div>
                   {next && (
                     <NeonButton onClick={bringNext} className="mt-6">

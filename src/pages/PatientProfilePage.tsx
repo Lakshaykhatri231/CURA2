@@ -140,7 +140,7 @@ export function PatientProfilePage() {
         <div className="flex items-start gap-5">
           <PatientAvatar name={patient.name} id={patient.id} size="lg" />
           <div>
-            <h1 className="display text-[40px] sm:text-[46px]">{patient.name}</h1>
+            <h1 className="display text-[32px] sm:text-[36px]">{patient.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-ink-2">
               <span className="font-mono text-[12.5px] text-muted">{patient.id}</span>
               <span>

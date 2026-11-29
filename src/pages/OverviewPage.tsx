@@ -54,7 +54,7 @@ export function OverviewPage() {
       <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[13.5px] text-muted">{formatLongToday()}</p>
-          <h1 className="display mt-1 text-[44px] sm:text-[52px]">
+          <h1 className="display mt-1 text-[34px] sm:text-[40px]">
             {greeting()}, Dr. {surname}.
           </h1>
         </div>

@@ -45,7 +45,7 @@ export function PatientsPage() {
     <div>
       <header className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="display text-[44px]">Patients</h1>
+          <h1 className="display text-[34px]">Patients</h1>
           <p className="mt-1 text-[13.5px] text-muted">
             {db.patients.length} records · fictional demonstration data
           </p>
