@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, ChevronRight, FileText, FlaskConical, HeartPulse, Mic, Pill, ShieldAlert, Stethoscope, UserX } from 'lucide-react'
+import { ArrowRight, ChevronRight, FileText, FlaskConical, HeartPulse, Mic, Pill, ShieldAlert, Sparkles, Stethoscope, UserX } from 'lucide-react'
 import { useDB, patientRecords, timeline } from '@/services/store'
 import { startConsultation } from '@/services/consultations'
 import { PatientAvatar } from '@/components/PatientAvatar'
 import { HistoryAssistant } from '@/components/HistoryAssistant'
 import { ClinicalTimeline } from '@/components/ClinicalTimeline'
 import { TrendChart } from '@/components/TrendChart'
-import { OpeningQuestions } from '@/components/consultation/OpeningQuestions'
-import { openingQuestions } from '@/services/visitBriefing'
-import { direction, formatLabValue, isAbnormal, referenceRange } from '@/utils/labs'
+import { RecordSheet, type RecordRef } from '@/components/RecordSheet'
+import { ReportViewer } from '@/components/consultation/ReportViewer'
+import { Sheet } from '@/components/ui/sheet'
 import { EmptyState } from '@/components/EmptyState'
-import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatDate, formatShortDate, relativeDays } from '@/utils/dates'
 import { consultationHref, STATUS_LABEL } from '@/utils/consultation'
 import { cn } from '@/utils/cn'
-import type { VitalsRecord } from '@/types'
+import type { TimelineEvent, VitalsRecord } from '@/types'
 
 const TABS = [
   { key: 'timeline', label: 'Timeline', Icon: FileText },
@@ -59,6 +58,9 @@ export function PatientProfilePage() {
   useDocumentTitle(patient?.name ?? 'Patient')
   const [tab, setTab] = useState<TabKey>('timeline')
   const [highlight, setHighlight] = useState<string | null>(null)
+  const [record, setRecord] = useState<RecordRef>()
+  const [reportId, setReportId] = useState<string>()
+  const [askOpen, setAskOpen] = useState(false)
 
   const [params] = useSearchParams()
   const focus = params.get('focus')
@@ -69,7 +71,6 @@ export function PatientProfilePage() {
     return () => clearTimeout(t)
   }, [focus])
   const records = useMemo(() => (patient ? patientRecords(db, patient.id) : undefined), [db, patient])
-  const questions = useMemo(() => (patient ? openingQuestions(patient, db) : []), [db, patient])
   const events = useMemo(() => (patient ? timeline(db, patient.id) : []), [db, patient])
 
   if (!patient || !records) {
@@ -100,11 +101,20 @@ export function PatientProfilePage() {
       if (/(week|month|continue)/i.test(m.duration) && !longTerm.has(m.name)) longTerm.set(m.name, { label: `${m.name} ${m.dosage}`, rxId: rx.id, date: rx.date })
 
   const onStart = () => navigate(`/app/consultations/${startConsultation(patient.id)}`)
+  /** Open a record over the page */
+  const open = (kind: TimelineEvent['kind'], id: string) => {
+    if (kind === 'lab') setReportId(id)
+    else setRecord({ kind, id })
+  }
   const onSource = (id: string) => {
+    if (db.labReports.some((r) => r.id === id)) return setReportId(id)
+    if (db.consultations.some((c) => c.id === id)) return setRecord({ kind: 'consultation', id })
+    if (db.prescriptions.some((p) => p.id === id)) return setRecord({ kind: 'prescription', id })
     setTab('timeline')
     setHighlight(id)
     setTimeout(() => setHighlight(null), 2200)
   }
+  const ofKind = (k: TimelineEvent['kind']) => events.filter((e) => e.kind === k)
   const bpChart = {
     title: 'Blood pressure',
     unit: 'mmHg',
@@ -143,6 +153,9 @@ export function PatientProfilePage() {
           </div>
         </div>
         <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+          <Button variant="secondary" size="lg" onClick={() => setAskOpen(true)} data-testid="ask-history">
+            <Sparkles /> Ask about history
+          </Button>
           {inProgress ? (
             <Link to={consultationHref(inProgress)} className={buttonVariants({ size: 'lg' })}>
               <Mic /> Resume consultation
@@ -156,14 +169,12 @@ export function PatientProfilePage() {
       </header>
 
       {inProgress && (
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-dashed border-warn-line bg-warn-bg px-4 py-3 text-[13.5px] text-warn">
-          <span>
-            <span className="font-semibold">{STATUS_LABEL[inProgress.status]}</span>, started {relativeDays(inProgress.date).toLowerCase()}. It will be added to the record once you approve it.
-          </span>
-          <Link to={consultationHref(inProgress)} className="inline-flex shrink-0 items-center gap-1 font-medium hover:underline">
+        <Link to={consultationHref(inProgress)} className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-dashed border-warn-line bg-warn-bg px-4 py-2.5 text-[13.5px] font-medium text-warn transition-colors hover:bg-warn-bg/70">
+          {STATUS_LABEL[inProgress.status]} · {relativeDays(inProgress.date).toLowerCase()}
+          <span className="inline-flex items-center gap-1">
             Continue <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
+          </span>
+        </Link>
       )}
 
       {/* Clinical essentials */}
@@ -228,10 +239,9 @@ export function PatientProfilePage() {
         </div>
       </section>
 
-      {/* History + assistant */}
-      <div className="mt-8 grid items-start gap-8 xl:grid-cols-[1fr_440px]">
-        <section aria-label="Medical history">
-          <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
+      {/* History: one line per record, details open over the page */}
+      <section className="mt-8" aria-label="Medical history">
+          <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]" role="tablist">
             {TABS.map((t) => {
               const count =
                 t.key === 'consultations'
@@ -264,7 +274,7 @@ export function PatientProfilePage() {
 
           {tab === 'timeline' &&
             (events.length ? (
-              <ClinicalTimeline events={events} db={db} highlightId={highlight} />
+              <ClinicalTimeline events={events} db={db} highlightId={highlight} onOpen={(e) => open(e.kind, e.refId)} merge />
             ) : (
               <EmptyState
                 icon={FileText}
@@ -277,125 +287,9 @@ export function PatientProfilePage() {
                 }
               />
             ))}
-
-          {tab === 'consultations' && (
-            <ul className="space-y-3">
-              {records.consultations.filter((c) => c.status === 'completed').length === 0 && <EmptyState icon={Stethoscope} title="No consultations yet" />}
-              {records.consultations
-                .filter((c) => c.status === 'completed')
-                .map((c) => (
-                  <li key={c.id} className="rounded-lg border border-line bg-surface p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[13px] font-medium text-ink">{formatDate(c.date)}</span>
-                        <Badge tone="outline" size="sm">
-                          {c.type}
-                        </Badge>
-                        {c.origin === 'cura' && (
-                          <Badge tone="brand" size="sm">
-                            Documented with Cura
-                          </Badge>
-                        )}
-                      </div>
-                      {c.prescriptionId && (
-                        <Link to={`/app/prescriptions/${c.prescriptionId}`} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand-700 hover:underline">
-                          {c.prescriptionId} <ArrowUpRight className="size-3" />
-                        </Link>
-                      )}
-                    </div>
-                    <div className="mt-2 text-[14.5px] font-medium">{c.chiefComplaint}</div>
-                    <div className="mt-0.5 text-[13px] text-ink-2">{c.diagnosis.join(' · ') || 'Diagnosis not recorded'}</div>
-                    {c.summary && <p className="mt-2 text-[13px] leading-relaxed text-muted">{c.summary}</p>}
-                    {c.followUp && <p className="mt-2 text-[12.5px] text-ink-2">Follow-up: {c.followUp}</p>}
-                  </li>
-                ))}
-            </ul>
-          )}
-
-          {tab === 'prescriptions' && (
-            <ul className="space-y-3">
-              {records.prescriptions.filter((p) => p.status === 'approved').length === 0 && <EmptyState icon={Pill} title="No prescriptions yet" />}
-              {records.prescriptions
-                .filter((p) => p.status === 'approved')
-                .map((rx) => (
-                  <li key={rx.id} className="rounded-lg border border-line bg-surface">
-                    <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                      <div className="text-[13px]">
-                        <span className="font-medium text-ink">{formatDate(rx.date)}</span>
-                        <span className="ml-2 font-mono text-[11.5px] text-muted">{rx.id}</span>
-                      </div>
-                      <Link to={`/app/prescriptions/${rx.id}`} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand-700 hover:underline">
-                        Open <ArrowUpRight className="size-3" />
-                      </Link>
-                    </div>
-                    <table className="w-full text-[13px]">
-                      <tbody className="divide-y divide-line">
-                        {rx.medications.map((m) => (
-                          <tr key={m.id}>
-                            <td className="px-4 py-2 font-medium text-ink">{m.name}</td>
-                            <td className="px-2 py-2 text-ink-2">{m.dosage}</td>
-                            <td className="hidden px-2 py-2 text-ink-2 sm:table-cell">{m.frequency}</td>
-                            <td className="px-4 py-2 text-right text-muted">{m.duration}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </li>
-                ))}
-            </ul>
-          )}
-
-          {tab === 'labs' && (
-            <ul className="space-y-3">
-              {records.labReports.length === 0 && <EmptyState icon={FlaskConical} title="No lab reports on record" />}
-              {records.labReports.map((l) => (
-                <li key={l.id} className="overflow-hidden rounded-lg border border-line bg-surface">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-                    <div>
-                      <div className="text-[13.5px] font-medium">{l.title}</div>
-                      <div className="text-[12px] text-muted">
-                        {formatDate(l.date)} · {l.lab}
-                      </div>
-                    </div>
-                    <span className="flex items-center gap-2">
-                      {l.deliveredBy && (
-                        <Badge tone="info" size="sm">
-                          From {l.deliveredBy}
-                        </Badge>
-                      )}
-                      {l.demo && (
-                        <Badge tone="draft" size="sm">
-                          Sample result
-                        </Badge>
-                      )}
-                      <span className="font-mono text-[11.5px] text-faint">{l.id}</span>
-                    </span>
-                  </div>
-                  <table className="w-full text-[13px]">
-                    <thead className="text-left text-[11.5px] text-muted">
-                      <tr>
-                        <th className="px-4 py-1.5 font-medium">Test</th>
-                        <th className="px-2 py-1.5 text-right font-medium">Result</th>
-                        <th className="px-4 py-1.5 text-right font-medium">Reference</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {l.tests.map((t) => (
-                        <tr key={t.name}>
-                          <td className="px-4 py-1.5 text-ink-2">{t.name}</td>
-                          <td className={cn('tabular px-2 py-1.5 text-right', isAbnormal(t) ? 'font-semibold text-alert' : t.qualitative ? 'font-semibold text-ok' : 'text-ink')}>
-                            {formatLabValue(t)}
-                            {isAbnormal(t) && !t.qualitative && <span className="ml-1 text-[10.5px] uppercase">{direction(t) === 'high' ? 'H' : 'L'}</span>}
-                          </td>
-                          <td className="tabular px-4 py-1.5 text-right text-muted">{referenceRange(t)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </li>
-              ))}
-            </ul>
-          )}
+          {tab === 'consultations' && (ofKind('consultation').length ? <ClinicalTimeline events={ofKind('consultation')} db={db} onOpen={(e) => open(e.kind, e.refId)} /> : <EmptyState icon={Stethoscope} title="No consultations yet" />)}
+          {tab === 'prescriptions' && (ofKind('prescription').length ? <ClinicalTimeline events={ofKind('prescription')} db={db} onOpen={(e) => open(e.kind, e.refId)} /> : <EmptyState icon={Pill} title="No prescriptions yet" />)}
+          {tab === 'labs' && (ofKind('lab').length ? <ClinicalTimeline events={ofKind('lab')} db={db} onOpen={(e) => open(e.kind, e.refId)} /> : <EmptyState icon={FlaskConical} title="No lab reports on record" />)}
 
           {tab === 'vitals' && (
             <div className="space-y-4">
@@ -431,13 +325,14 @@ export function PatientProfilePage() {
               </div>
             </div>
           )}
-        </section>
+      </section>
 
-        <div className="space-y-5 xl:sticky xl:top-6">
-          {!inProgress && <OpeningQuestions questions={questions.slice(0, 3)} storageKey={`cura.asked.profile.${patient.id}`} onSource={onSource} />}
-          <HistoryAssistant key={patient.id} patient={patient} db={db} onSource={onSource} />
-        </div>
-      </div>
+      {/* ---------- Overlays ---------- */}
+      <RecordSheet open={record} onClose={() => setRecord(undefined)} db={db} />
+      <ReportViewer report={reportId ? db.labReports.find((r) => r.id === reportId) : undefined} db={db} onClose={() => setReportId(undefined)} />
+      <Sheet open={askOpen} onClose={() => setAskOpen(false)} side="right" title={`Ask about ${patient.name.split(' ')[0]}’s history`} icon={<Sparkles className="size-4" />} meta={<span className="text-[11.5px] text-muted">from records only</span>} className="sm:w-[min(460px,calc(100vw-2rem))]" testId="ask-sheet">
+        <HistoryAssistant key={patient.id} patient={patient} db={db} onSource={onSource} bare />
+      </Sheet>
     </div>
   )
 }

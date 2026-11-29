@@ -10,6 +10,7 @@ import { deliverReport, pendingTests, reportTitle, sampleResultsFor } from '@/se
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Logo } from '@/components/Logo'
 import { DemoBadge } from '@/components/DemoBadge'
+import { Popover } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Label } from '@/components/ui/field'
@@ -65,7 +66,18 @@ export function NurseStationPage() {
             <span className="h-5 w-px bg-line" />
             <span className="text-[15px] font-semibold">Nurse station</span>
           </div>
-          <DemoBadge label="Simulated device" />
+          <Popover
+            label="About this device"
+            align="end"
+            className="w-[300px]"
+            trigger={({ open, toggle, id }) => (
+              <button onClick={toggle} aria-expanded={open} aria-controls={id} className="rounded-full">
+                <DemoBadge label="Simulated device" />
+              </button>
+            )}
+          >
+            <p className="text-[12.5px] leading-relaxed text-ink-2">Open this in a second tab or window on the same computer. Reports reach the doctor’s tab instantly. The prototype has no server, so other devices can’t connect yet.</p>
+          </Popover>
         </div>
       </header>
 
@@ -222,9 +234,6 @@ export function NurseStationPage() {
           </>
         )}
 
-        <p className="text-center text-[12px] text-muted">
-          Simulated nurse-station device for the demo. Open it in a second browser tab or window on this computer: reports reach the doctor’s tab instantly. (This prototype has no server, so other devices can’t connect yet.)
-        </p>
       </main>
     </div>
   )

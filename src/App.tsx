@@ -1,9 +1,8 @@
-import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Link, RouterProvider, ScrollRestoration, Outlet } from 'react-router-dom'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { createBrowserRouter, RouterProvider, ScrollRestoration, Outlet } from 'react-router-dom'
 import { Compass } from 'lucide-react'
 import { ToastProvider } from '@/components/ui/toast'
 import { AppLayout } from '@/layouts/AppLayout'
-import { HomePage } from '@/pages/HomePage'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { PatientsPage } from '@/pages/PatientsPage'
 import { NewConsultationPage } from '@/pages/NewConsultationPage'
@@ -30,6 +29,14 @@ function Root() {
   )
 }
 
+/** The homepage is a static page (index.html): leave the app for it with a full page load. */
+function ToHomepage() {
+  useEffect(() => {
+    window.location.replace('/')
+  }, [])
+  return null
+}
+
 function NotFound() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-canvas">
@@ -38,9 +45,9 @@ function NotFound() {
         title="This page doesn’t exist"
         body="The link may be out of date."
         action={
-          <Link to="/" className={buttonVariants({ size: 'sm' })}>
+          <a href="/" className={buttonVariants({ size: 'sm' })}>
             Go to Cura home
-          </Link>
+          </a>
         }
       />
     </div>
@@ -51,7 +58,7 @@ const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { path: '/', element: <HomePage /> },
+      { path: '/', element: <ToHomepage /> },
       { path: '/display', element: page(<DisplayBoardPage />) },
       { path: '/nurse', element: page(<NurseStationPage />) },
       {
@@ -64,6 +71,7 @@ const router = createBrowserRouter([
           { path: 'consultations/new', element: <NewConsultationPage /> },
           { path: 'consultations/:consultationId', element: <ConsultationPage /> },
           { path: 'consultations/:consultationId/prescription', element: <PrescriptionReviewPage /> },
+          { path: 'consultations/:consultationId/notes', element: <ConsultationPage notes /> },
           { path: 'prescriptions/:prescriptionId', element: <PrescriptionDocumentPage /> },
           { path: 'health-records', element: page(<HealthRecordsPage />) },
         ],

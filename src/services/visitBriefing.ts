@@ -133,6 +133,48 @@ export function openingQuestions(patient: Patient, db: CuraDB): OpeningQuestion[
 
 /* ------------------------------------------------------------------ */
 
+export interface ScreenQuestion {
+  id: string
+  question: string
+  /** What on the record this question is about */
+  why: string
+}
+
+/**
+ * "Have you noticed…?" questions to ask as the patient sits down. Each one
+ * comes from a condition on record or the last visit's complaint, so nothing
+ * is suggested that the record does not support.
+ */
+const SCREENS: { id: string; match: RegExp; question: string }[] = [
+  { id: 'fever-warning', match: /fever|bukhar|pyrexia/i, question: 'Have you noticed any bleeding gums, red spots on the skin or black stools?' },
+  { id: 'fever-hydration', match: /fever|bukhar|pyrexia/i, question: 'Any vomiting, belly pain, or dizziness when you stand up?' },
+  { id: 'fever-source', match: /fever|bukhar|pyrexia/i, question: 'Any cough, burning while passing urine, or shivering with the fever?' },
+  { id: 'diabetes', match: /diabet/i, question: 'Have you noticed more thirst, passing urine often, or tingling in the feet?' },
+  { id: 'hypertension', match: /hypertension/i, question: 'Any morning headaches, dizziness or chest discomfort lately?' },
+  { id: 'thyroid', match: /thyroid/i, question: 'Any change in weight, tiredness, hair fall or feeling cold?' },
+  { id: 'anaemia', match: /anaemia|anemia/i, question: 'Do you get breathless on stairs, or feel your heart racing?' },
+  { id: 'asthma', match: /asthma/i, question: 'Is the cough or wheeze waking you at night? How often is the inhaler needed?' },
+  { id: 'gerd', match: /gerd|acidity|reflux/i, question: 'Any burning in the chest after meals, or sour taste at night?' },
+  { id: 'knees', match: /knee|osteoarthritis|joint/i, question: 'Any swelling, redness or locking of the knees? Pain on the stairs?' },
+  { id: 'kidney', match: /kidney|renal/i, question: 'Any swelling of the feet or face, or a change in how much urine you pass?' },
+  { id: 'rhinitis', match: /rhinitis|allerg/i, question: 'Sneezing or a blocked nose in the mornings? Anything that sets it off?' },
+]
+
+export function screeningQuestions(patient: Patient, db: CuraDB): ScreenQuestion[] {
+  const last = patientRecords(db, patient.id).consultations.find((c) => c.status === 'completed')
+  const sources = [
+    ...(last ? [{ text: last.chiefComplaint, why: `Last visit ${formatDate(last.date)}: ${last.chiefComplaint}` }] : []),
+    ...patient.conditions.map((c) => ({ text: c, why: `On record: ${c}` })),
+  ]
+  const out: ScreenQuestion[] = []
+  for (const src of sources)
+    for (const s of SCREENS) if (s.match.test(src.text) && !out.some((q) => q.id === s.id)) out.push({ id: s.id, question: s.question, why: src.why })
+  if (!out.length) out.push({ id: 'general', question: 'Anything new since the last visit: fever, pain, breathlessness or weight change?', why: 'A general check for every visit' })
+  return out.slice(0, 5)
+}
+
+/* ------------------------------------------------------------------ */
+
 export interface TreatmentItem {
   name: string
   dosage: string

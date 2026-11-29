@@ -7,7 +7,8 @@ import { buttonVariants } from '@/components/ui/button'
 import { LiveCapture } from './consultation/LiveCapture'
 import { NotesReview } from './consultation/NotesReview'
 
-export function ConsultationPage() {
+/** `notes`: the clinical note on its own, also after the prescription is drafted or approved */
+export function ConsultationPage({ notes = false }: { notes?: boolean }) {
   const { consultationId = '' } = useParams()
   const db = useDB()
   const c = db.consultations.find((x) => x.id === consultationId)
@@ -27,6 +28,7 @@ export function ConsultationPage() {
         }
       />
     )
+  if (notes && c.note) return <NotesReview c={c} patient={patient} db={db} readOnly={c.status !== 'notes-review'} />
   if (c.status === 'rx-review') return <Navigate to={`/app/consultations/${c.id}/prescription`} replace />
   if (c.status === 'completed') return <Navigate to={c.prescriptionId ? `/app/prescriptions/${c.prescriptionId}` : `/app/patients/${patient.id}`} replace />
   if (c.status === 'notes-review' && c.note) return <NotesReview c={c} patient={patient} db={db} />

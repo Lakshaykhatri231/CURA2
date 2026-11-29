@@ -46,7 +46,7 @@ export function FlowStepper({ current }: { current: 0 | 1 | 2 | 3 }) {
             >
               {i < current ? '✓' : i + 1}
             </span>
-            <span className="hidden sm:inline">{s}</span>
+            <span className={i === current ? 'hidden sm:inline' : 'sr-only'}>{s}</span>
           </span>
           {i < STEPS.length - 1 && <span className={cn('h-px w-5 sm:w-8', i < current ? 'bg-brand-200' : 'bg-line')} aria-hidden="true" />}
         </li>

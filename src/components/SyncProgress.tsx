@@ -27,7 +27,7 @@ export function SyncProgress({ kind, refId, abha, play }: { kind: SyncKind; refI
   const done = step >= SYNC_STEPS.length
   return (
     <section className="no-print rounded-xl border border-line bg-surface" aria-label="National health record sync" data-testid="sync-progress">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+      <div className={cn('flex items-center justify-between gap-3 px-5 py-3.5', !done && 'border-b border-line')}>
         <div className="flex items-center gap-2.5">
           <span className={cn('grid size-8 place-items-center rounded-lg', done ? 'bg-ok-bg text-ok' : 'bg-info-bg text-info')}>
             {done ? <ShieldCheck className="size-4" /> : <Landmark className="size-4" />}
@@ -39,6 +39,7 @@ export function SyncProgress({ kind, refId, abha, play }: { kind: SyncKind; refI
         </div>
         <span className="rounded-[5px] border border-dashed border-warn-line bg-warn-bg px-1.5 py-0.5 text-[10.5px] font-medium text-warn">Simulation</span>
       </div>
+      {!done && (
       <ol className="space-y-1.5 px-5 py-3.5">
         {SYNC_STEPS.map((s, i) => {
           const ok = i < step || done
@@ -51,6 +52,7 @@ export function SyncProgress({ kind, refId, abha, play }: { kind: SyncKind; refI
           )
         })}
       </ol>
+      )}
       {done && record && (
         <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-ok-bg/50 px-5 py-3 text-[12px]">
           <span className="font-mono text-ok" data-testid="sync-ack">

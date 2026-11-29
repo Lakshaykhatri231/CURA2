@@ -1,7 +1,8 @@
-import { AlertTriangle, CircleDashed, Info } from 'lucide-react'
+import { AlertTriangle, ChevronDown, CircleDashed, Info, Quote } from 'lucide-react'
 import type { ClinicalNote, Evidence, NoteSection, NoteSectionKey } from '@/types'
 import { ProvenanceBadge } from '../Provenance'
 import { EvidenceChips } from './EvidenceChips'
+import { Popover } from '../ui/popover'
 import { AutoTextarea } from '../ui/field'
 import { cn } from '@/utils/cn'
 
@@ -80,13 +81,49 @@ export function NoteEditor({
               )}
             />
             <SectionHint s={s} />
-            {s.evidence && s.evidence.length > 0 && <EvidenceChips evidence={s.evidence} onCite={onCite} />}
+            {s.evidence && s.evidence.length > 0 && <Sources evidence={s.evidence} onCite={onCite} />}
             {s.evidence && !s.evidence.length && s.content.trim() && s.provenance !== 'edited' && (
               <p className="mt-2 text-[11.5px] text-faint">No citation: written by the doctor.</p>
             )}
           </div>
         </section>
       ))}
+    </div>
+  )
+}
+
+/** The citations behind a section, folded into one small button. */
+function Sources({ evidence, onCite }: { evidence: Evidence[]; onCite?: (e: Evidence) => void }) {
+  const claims = new Set(evidence.map((e) => e.claim)).size
+  const flagged = evidence.some((e) => e.tone === 'danger')
+  return (
+    <div className="mt-2">
+      <Popover
+        label="Sources for this section"
+        align="start"
+        className="w-[min(460px,80vw)]"
+        trigger={({ open, toggle, id }) => (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-controls={id}
+            data-testid="section-sources"
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors',
+              open ? 'border-line-strong bg-paper text-ink' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink',
+            )}
+          >
+            <Quote className="size-3" aria-hidden="true" />
+            {claims} source{claims === 1 ? '' : 's'}
+            {flagged && <span className="size-1.5 rounded-full bg-alert" aria-label="includes an abnormal value" />}
+            <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} aria-hidden="true" />
+          </button>
+        )}
+      >
+        <div className="mb-2 text-[11.5px] text-muted">Click a line number to see where it was said.</div>
+        <EvidenceChips compact className="!mt-0" evidence={evidence} onCite={onCite} />
+      </Popover>
     </div>
   )
 }

@@ -87,53 +87,60 @@ export function QueueCaller({ children }: { children: ReactNode }) {
     <QueueContext.Provider value={value}>
       {children}
 
-      {/* Countdown to the next call */}
+      {/* Countdown to the next call: a dark dock at the foot of the screen */}
       <AnimatePresence>
         {pending && next && !calling && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="no-print fixed bottom-5 right-5 z-40 w-[340px] rounded-xl border border-line bg-surface p-4 shadow-lift"
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="no-print fixed inset-x-0 bottom-5 z-40 mx-auto w-[min(560px,calc(100%-2rem))] overflow-hidden rounded-2xl bg-brand-950 text-paper shadow-[0_24px_60px_-18px_rgb(15_42_33/0.6)] ring-1 ring-white/10"
             role="status"
             data-testid="next-countdown"
           >
-            <div className="flex items-start gap-3.5">
-              <div className="relative size-14 shrink-0">
-                <svg viewBox="0 0 56 56" className="size-14 -rotate-90" aria-hidden="true">
-                  <circle cx="28" cy="28" r="24" className="fill-none stroke-sunken" strokeWidth="4" />
+            <div className="flex items-center gap-4 px-4 py-3.5">
+              <div className="relative size-12 shrink-0">
+                <svg viewBox="0 0 48 48" className="size-12 -rotate-90" aria-hidden="true">
+                  <circle cx="24" cy="24" r="21" className="fill-none stroke-white/10" strokeWidth="3.5" />
                   <circle
-                    cx="28"
-                    cy="28"
-                    r="24"
-                    className="fill-none stroke-brand-600 transition-[stroke-dashoffset] duration-300 ease-linear"
-                    strokeWidth="4"
+                    cx="24"
+                    cy="24"
+                    r="21"
+                    className="fill-none stroke-brand-200 transition-[stroke-dashoffset] duration-300 ease-linear"
+                    strokeWidth="3.5"
                     strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 24}
-                    strokeDashoffset={2 * Math.PI * 24 * (1 - fraction)}
+                    strokeDasharray={2 * Math.PI * 21}
+                    strokeDashoffset={2 * Math.PI * 21 * (1 - fraction)}
                   />
                 </svg>
-                <span className="tabular absolute inset-0 flex items-center justify-center font-mono text-[15px] font-semibold text-ink">{Math.ceil(remaining / 1000)}</span>
+                <span className="tabular absolute inset-0 flex items-center justify-center font-mono text-[15px] font-semibold">{Math.ceil(remaining / 1000)}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[11.5px] font-medium text-muted">{paused ? 'Next call paused' : 'Calling the next patient in'}</div>
-                <div className="mt-0.5 truncate text-[14.5px] font-semibold text-ink">
-                  Token {next.token} · {nextPatient?.name}
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-200">{paused ? 'Next call on hold' : 'Calling the next patient'}</div>
+                <div className="mt-0.5 truncate text-[14.5px] font-medium text-white">
+                  <span className="font-mono">Token {next.token}</span> · {nextPatient?.name}
                 </div>
-                <div className="truncate text-[12px] text-muted">{next.visitReason}</div>
               </div>
-              <button onClick={cancelNextCall} className="-mr-1 -mt-1 rounded-md p-1 text-faint hover:bg-sunken hover:text-ink" aria-label="Cancel the automatic call">
-                <X className="size-4" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button onClick={fire} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-paper px-3 text-[13px] font-medium text-brand-950 transition-colors hover:bg-white">
+                  <BellRing className="size-3.5" /> Call now
+                </button>
+                <button
+                  onClick={paused ? resumeNextCall : pauseNextCall}
+                  className="inline-flex size-9 items-center justify-center rounded-lg text-brand-100 transition-colors hover:bg-white/10 hover:text-white"
+                  aria-label={paused ? 'Resume the countdown' : 'Hold the countdown'}
+                  title={paused ? 'Resume' : 'Hold'}
+                >
+                  {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
+                </button>
+                <button onClick={cancelNextCall} className="inline-flex size-9 items-center justify-center rounded-lg text-brand-100 transition-colors hover:bg-white/10 hover:text-white" aria-label="Cancel the automatic call" title="Cancel">
+                  <X className="size-4" />
+                </button>
+              </div>
             </div>
-            <div className="mt-3 flex items-center gap-2">
-              <Button size="sm" onClick={fire} className="flex-1">
-                <BellRing /> Call now
-              </Button>
-              <Button size="sm" variant="secondary" onClick={paused ? resumeNextCall : pauseNextCall}>
-                {paused ? <Play /> : <Pause />} {paused ? 'Resume' : 'Hold'}
-              </Button>
+            <div className="h-0.5 bg-white/10">
+              <div className="h-full bg-brand-200 transition-[width] duration-300 ease-linear" style={{ width: `${(1 - fraction) * 100}%` }} />
             </div>
           </motion.div>
         )}
@@ -143,7 +150,7 @@ export function QueueCaller({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {calling && (
           <motion.div
-            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-brand-950/40 p-6 backdrop-blur-[3px]"
+            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-brand-950/85 p-6 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -153,60 +160,67 @@ export function QueueCaller({ children }: { children: ReactNode }) {
             }}
             data-testid="calling-overlay"
           >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <motion.span
+                  key={i}
+                  className="absolute left-1/2 top-[38%] -ml-[110px] -mt-[110px] size-[220px] rounded-full border border-brand-200/40"
+                  initial={{ scale: 0.6, opacity: 0.8 }}
+                  animate={{ scale: 4, opacity: 0 }}
+                  transition={{ duration: 3.2, repeat: Infinity, delay: i * 0.8, ease: 'easeOut' }}
+                />
+              ))}
+            </div>
             <motion.div
-              initial={{ scale: 0.92, y: 18, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface p-8 text-center shadow-lift"
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 12, opacity: 0 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="relative flex w-full max-w-lg flex-col items-center text-center text-paper"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="relative mx-auto mb-6 grid size-40 place-items-center">
-                {[0, 1, 2].map((i) => (
-                  <motion.span
-                    key={i}
-                    className="absolute size-28 rounded-full border-2 border-brand-500"
-                    initial={{ scale: 0.9, opacity: 0.7 }}
-                    animate={{ scale: 1.65, opacity: 0 }}
-                    transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.6, ease: 'easeOut' }}
-                    aria-hidden="true"
-                  />
-                ))}
-                <motion.div
-                  initial={{ rotateX: 90 }}
-                  animate={{ rotateX: 0 }}
-                  transition={{ delay: 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative grid size-28 place-items-center rounded-2xl bg-brand text-white shadow-[0_20px_50px_-15px_rgb(30_74_60/0.7)]"
-                  style={{ transformPerspective: 600 }}
-                >
-                  <div>
-                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-brand-100">Token</div>
-                    <div className="tabular font-mono text-[46px] font-semibold leading-none">{calling.token}</div>
-                  </div>
-                </motion.div>
-              </div>
-              <div className="eyebrow">Calling the next patient</div>
-              <div className="display mt-2 text-[34px]">{calling.patientName}</div>
-              <div className="mt-1 inline-flex items-center gap-1.5 text-[14px] text-ink-2">
-                <ArrowRight className="size-4 text-brand-600" /> Please come to {calling.room}
-              </div>
-              <motion.ul initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.5, delayChildren: 0.8 } } }} className="mx-auto mt-6 max-w-xs space-y-1.5 text-left text-[12.5px]">
+              <motion.div
+                initial={{ rotateX: -95, opacity: 0 }}
+                animate={{ rotateX: 0, opacity: 1 }}
+                transition={{ delay: 0.2, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformPerspective: 800, transformOrigin: '50% 0%' }}
+                className="token-slip grid h-[200px] w-[220px] place-items-center rounded-3xl bg-paper text-brand-950 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.7)]"
+              >
+                <div>
+                  <div className="text-[12px] font-semibold uppercase tracking-[0.26em] text-brand-700">Token</div>
+                  <div className="tabular mt-1 font-mono text-[96px] font-semibold leading-none">{calling.token}</div>
+                </div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7, duration: 0.5 }}>
+                <div className="mt-8 text-[12px] font-semibold uppercase tracking-[0.2em] text-brand-200">Now calling</div>
+                <div className="display mt-2 text-[44px] leading-none text-white">{calling.patientName}</div>
+                <div className="mt-3 inline-flex items-center gap-1.5 text-[15px] text-brand-100">
+                  <ArrowRight className="size-4" /> Please come to {calling.room}
+                </div>
+              </motion.div>
+              <motion.ul
+                initial="hidden"
+                animate="show"
+                variants={{ show: { transition: { staggerChildren: 0.35, delayChildren: 1.1 } } }}
+                className="mt-7 flex flex-wrap justify-center gap-2 text-[12.5px]"
+              >
                 {[
                   { Icon: BellRing, text: 'Chime played' },
-                  { Icon: Monitor, text: displayOnline() ? 'Shown on the waiting-room display' : 'Sent to the waiting-room display' },
-                  { Icon: Radio, text: callSystemStatus.connected ? 'Sent to the hospital call system' : 'Hardware not connected (simulated display)' },
+                  { Icon: Monitor, text: displayOnline() ? 'On the waiting-room screen' : 'Sent to the waiting-room screen' },
+                  { Icon: Radio, text: callSystemStatus.connected ? 'Sent to the call system' : 'Announced in English and Hindi' },
                 ].map(({ Icon, text }) => (
-                  <motion.li key={text} variants={{ hidden: { opacity: 0, x: -6 }, show: { opacity: 1, x: 0 } }} className="flex items-center gap-2 text-ink-2">
-                    <Icon className="size-3.5 text-brand-600" aria-hidden="true" /> {text}
+                  <motion.li key={text} variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-brand-50">
+                    <Icon className="size-3.5" aria-hidden="true" /> {text}
                   </motion.li>
                 ))}
               </motion.ul>
-              <div className="mt-7 flex justify-center gap-2">
-                <Button onClick={() => start(calling)}>
+              <div className="mt-8 flex justify-center gap-2">
+                <Button onClick={() => start(calling)} className="bg-paper text-brand-950 shadow-none hover:bg-white">
                   Start consultation <ArrowRight />
                 </Button>
                 <Button
-                  variant="secondary"
+                  variant="ghost"
+                  className="text-brand-100 hover:bg-white/10 hover:text-white"
                   onClick={() => {
                     setArrived(calling)
                     setCalling(undefined)
@@ -224,21 +238,22 @@ export function QueueCaller({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {arrived && !calling && !pending && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="no-print fixed bottom-5 right-5 z-40 flex w-[340px] items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 shadow-lift"
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="no-print fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[min(520px,calc(100%-2rem))] items-center gap-4 rounded-2xl bg-brand-950 px-4 py-3.5 text-paper shadow-[0_24px_60px_-18px_rgb(15_42_33/0.6)] ring-1 ring-white/10"
             data-testid="on-the-way"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-brand font-mono text-[18px] font-semibold text-white">{arrived.token}</span>
+            <span className="tabular grid h-12 w-14 shrink-0 place-items-center rounded-lg bg-paper font-mono text-[20px] font-semibold text-brand-950">{arrived.token}</span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[14px] font-semibold text-brand-950">{arrived.patientName}</div>
-              <div className="text-[12px] text-brand-700">On the way to {arrived.room}</div>
+              <div className="truncate text-[14.5px] font-medium text-white">{arrived.patientName}</div>
+              <div className="text-[12.5px] text-brand-200">On the way to {arrived.room}</div>
             </div>
-            <Button size="sm" onClick={() => start(arrived)}>
-              Start
-            </Button>
-            <button onClick={() => setArrived(undefined)} className="rounded-md p-1 text-brand-700 hover:bg-brand-100" aria-label="Dismiss">
+            <button onClick={() => start(arrived)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-paper px-3 text-[13px] font-medium text-brand-950 transition-colors hover:bg-white">
+              Start <ArrowRight className="size-3.5" />
+            </button>
+            <button onClick={() => setArrived(undefined)} className="inline-flex size-9 items-center justify-center rounded-lg text-brand-100 hover:bg-white/10 hover:text-white" aria-label="Dismiss">
               <X className="size-4" />
             </button>
           </motion.div>

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, CircleDashed, FileSignature, HelpCircle, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, CircleDashed, FileSignature, FileText, HelpCircle, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Medication, MedicationFlag, Patient, Prescription } from '@/types'
 import { actions, useDB } from '@/services/store'
 import { medicationFlags, prescriptionIssues } from '@/services/clinicalEngine'
@@ -8,15 +8,16 @@ import { FlowStepper } from '@/components/consultation/StatusPill'
 import { FlagLine } from '@/components/Provenance'
 import { Highlighted, HighlightLegend } from '@/components/Highlighted'
 import { EvidenceChips } from '@/components/consultation/EvidenceChips'
+import { RxLine, RxPaper } from '@/components/RxPaper'
 import { ReportViewer } from '@/components/consultation/ReportViewer'
 import { EmptyState } from '@/components/EmptyState'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Popover } from '@/components/ui/popover'
 import { AutoTextarea, Input, Label } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { formatDate } from '@/utils/dates'
 import { uid } from '@/utils/ids'
 import { cn } from '@/utils/cn'
 
@@ -32,40 +33,31 @@ function recompute(m: Medication, patient: Patient, editedField?: MedField): Med
 function MedRowView({ m, index }: { m: Medication; index: number }) {
   const flags = m.flags ?? []
   const missing = (f: MedField) => flags.some((x) => x.field === f && x.level === 'missing')
-  const cell = (f: MedField, v: string) =>
-    missing(f) ? (
-      <span className="inline-flex items-center gap-1 rounded-[4px] border border-dashed border-alert-line bg-alert-bg/50 px-1.5 py-0.5 text-[12px] font-medium text-alert">
-        <CircleDashed className="size-3" /> Not stated
-      </span>
-    ) : (
-      <span>{v || '—'}</span>
-    )
+  const blank = (label: string) => (
+    <span className="inline-flex items-center gap-1 rounded-[4px] border border-dashed border-alert-line bg-alert-bg/70 px-1.5 py-px text-[12.5px] font-medium text-alert">
+      <CircleDashed className="size-3" /> {label}?
+    </span>
+  )
+  const others = flags.filter((f) => f.level !== 'missing')
   return (
-    <li className="py-4">
-      <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,1.5fr)_0.8fr_1.3fr_0.8fr]">
-        <div className="text-[15px] font-semibold text-ink">
-          <span className="mr-2 font-mono text-[12px] font-normal text-faint">{index + 1}.</span>
-          {m.name || <span className="text-alert">Unnamed medication</span>}
-        </div>
-        <div className="text-[14px] text-ink-2">{cell('dosage', m.dosage)}</div>
-        <div className="text-[14px] text-ink-2">{cell('frequency', m.frequency)}</div>
-        <div className="text-[14px] text-ink-2">{cell('duration', m.duration)}</div>
-      </div>
-      {m.instructions && (
-        <div className="mt-1 pl-6 text-[13px] text-muted">
-          <Highlighted text={m.instructions} keys={false} />
-        </div>
-      )}
-      {flags.filter((f) => f.level !== 'missing').length > 0 && (
-        <div className="mt-2 space-y-1 pl-6">
-          {flags
-            .filter((f) => f.level !== 'missing')
-            .map((f) => (
-              <FlagLine key={f.message} level={f.level} message={f.message} />
-            ))}
+    <div>
+      <RxLine
+        index={index + 1}
+        missing={(['dosage', 'frequency', 'duration'] as MedField[]).some(missing)}
+        name={m.name || <span className="text-alert">Unnamed medicine</span>}
+        dosage={missing('dosage') ? blank('Dose') : m.dosage}
+        frequency={missing('frequency') ? blank('How often') : m.frequency}
+        duration={missing('duration') ? blank('How long') : m.duration}
+        instructions={m.instructions ? <Highlighted text={m.instructions} keys={false} /> : undefined}
+      />
+      {others.length > 0 && (
+        <div className="space-y-1 pb-2 pl-[38px]">
+          {others.map((f) => (
+            <FlagLine key={f.message} level={f.level} message={f.message} />
+          ))}
         </div>
       )}
-    </li>
+    </div>
   )
 }
 
@@ -182,9 +174,6 @@ export function PrescriptionReviewPage() {
   const needsAck = uncertain.length + alerts.length > 0
   const canApprove = blocking === 0 && (!needsAck || ackFlags) && ackApprove
 
-  const note = c.note
-  const complaint = note?.sections.find((s) => s.key === 'chiefComplaint')?.content
-  const exam = note?.sections.find((s) => s.key === 'examination')?.content
 
   const approve = () => {
     const final: Prescription = { ...rx, date: new Date().toISOString(), medications: rx.medications.map(({ flags: _f, ...m }) => m) }
@@ -229,165 +218,123 @@ export function PrescriptionReviewPage() {
       </header>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        {/* Draft document */}
-        <article className="relative overflow-hidden rounded-xl border border-line bg-surface shadow-soft" aria-label="Prescription draft">
-          <div className="pointer-events-none absolute right-6 top-6 select-none rounded border-2 border-dashed border-warn-line px-3 py-1 font-mono text-[13px] font-semibold uppercase tracking-[0.2em] text-warn/70" aria-hidden="true">
-            Draft
-          </div>
-          <div className="border-b border-line px-6 py-6 sm:px-8">
-            <div className="eyebrow mb-3">Patient information</div>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-              {[
-                ['Patient', patient.name],
-                ['Patient ID', patient.id],
-                ['Age / Sex', `${patient.age} y · ${patient.gender}`],
-                ['Date', formatDate(new Date().toISOString())],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-[11.5px] text-muted">{k}</dt>
-                  <dd className={cn('text-[14px] text-ink', k === 'Patient' && 'font-semibold', k === 'Patient ID' && 'font-mono text-[13px]')}>{v}</dd>
-                </div>
-              ))}
-            </dl>
-            {patient.allergies.length > 0 && (
-              <div className="mt-4 flex items-center gap-1.5 text-[13px] font-medium text-alert">
-                <ShieldAlert className="size-4" aria-hidden="true" /> Allergies on record: {patient.allergies.join(', ')}
-              </div>
-            )}
-            <div className="mt-5">
-              {editing ? (
-                <>
-                  <Label htmlFor="rx-dx">Diagnosis</Label>
-                  <Input id="rx-dx" value={rx.diagnosis} onChange={(e) => setField('diagnosis', e.target.value)} placeholder="Provisional diagnosis or assessment" className={cn(diagnosisMissing && 'border-dashed border-alert-line bg-alert-bg/30')} />
-                </>
-              ) : (
-                <>
-                  <div className="eyebrow mb-1">Diagnosis</div>
-                  {diagnosisMissing ? (
-                    <FlagLine level="missing" message="No diagnosis was dictated. Cura does not infer one. Add it in Edit Prescription." />
-                  ) : (
-                    <p className="text-[15px] text-ink" data-testid="rx-diagnosis">
-                      <Highlighted text={rx.diagnosis} />
+        {/* Draft, on the doctor's pad */}
+        <div>
+          <RxPaper
+            rx={rx}
+            patient={patient}
+            date={new Date().toISOString()}
+            status="draft"
+            testId="rx-draft"
+            lead={
+              <div className="space-y-3">
+                {editing ? (
+                  <div>
+                    <Label htmlFor="rx-dx">Diagnosis</Label>
+                    <Input id="rx-dx" value={rx.diagnosis} onChange={(e) => setField('diagnosis', e.target.value)} placeholder="Provisional diagnosis or assessment" className={cn('bg-white/70', diagnosisMissing && 'border-dashed border-alert-line bg-alert-bg/30')} />
+                  </div>
+                ) : diagnosisMissing ? (
+                  <FlagLine level="missing" message="No diagnosis was dictated. Cura does not infer one. Add it in Edit." />
+                ) : (
+                  <div>
+                    <p>
+                      <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Diagnosis</span>
+                      <span className="text-[15px] text-ink" data-testid="rx-diagnosis">
+                        <Highlighted text={rx.diagnosis} />
+                      </span>
                     </p>
-                  )}
-                  {!diagnosisMissing && rx.evidence && rx.evidence.length > 0 && (
-                    <div className="mt-2">
-                      <div className="text-[11.5px] font-medium text-muted">Why: evidence from this consultation and today’s reports</div>
-                      <EvidenceChips
-                        compact
-                        className="!mt-1"
-                        evidence={rx.evidence}
-                        onCite={(e) =>
-                          e.kind === 'lab' && db.labReports.some((r) => r.id === e.ref)
-                            ? setReportId(e.ref)
-                            : toast({ tone: 'info', title: e.kind === 'transcript' ? `Transcript line T${e.segIndex}` : e.ref, body: `“${e.quote}”${e.note ? ` · ${e.note}` : ''}` })
-                        }
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Rx */}
-          <div className="px-6 py-6 sm:px-8">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="display text-[34px] text-brand">Rx</h2>
-              {editing && (
-                <Button variant="subtle" size="sm" onClick={addMed}>
-                  <Plus /> Add medication
-                </Button>
-              )}
-            </div>
+                    {rx.evidence && rx.evidence.length > 0 && (
+                      <details className="no-print group mt-1.5">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[12px] font-medium text-brand-700 hover:underline">
+                          Why this diagnosis · {rx.evidence.length} sources
+                        </summary>
+                        <EvidenceChips
+                          compact
+                          className="!mt-2"
+                          evidence={rx.evidence}
+                          onCite={(e) =>
+                            e.kind === 'lab' && db.labReports.some((r) => r.id === e.ref)
+                              ? setReportId(e.ref)
+                              : toast({ tone: 'info', title: e.kind === 'transcript' ? `Transcript line T${e.segIndex}` : e.ref, body: `“${e.quote}”${e.note ? ` · ${e.note}` : ''}` })
+                          }
+                        />
+                      </details>
+                    )}
+                  </div>
+                )}
+                {rx.findings && (
+                  <p data-testid="rx-findings">
+                    <span className="mr-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Findings</span>
+                    <span className="text-ink-2">
+                      <Highlighted text={rx.findings} keys={false} />
+                    </span>
+                  </p>
+                )}
+              </div>
+            }
+          >
             {rx.medications.length === 0 ? (
               <div className="rounded-lg border border-dashed border-line-strong px-4 py-8 text-center">
-                <p className="text-[14px] text-ink-2">No medications were dictated in this consultation.</p>
+                <p className="text-[14px] text-ink-2">No medicines were dictated in this consultation.</p>
                 <Button variant="secondary" size="sm" className="mt-3" onClick={addMed}>
-                  <Plus /> Add medication
+                  <Plus /> Add a medicine
                 </Button>
               </div>
             ) : editing ? (
-              <ul className="space-y-3">
+              <ul className="space-y-3 py-2">
                 {rx.medications.map((m, i) => (
                   <MedRowEdit key={m.id} m={m} index={i} onChange={(f, v) => setMed(m.id, f, v)} onRemove={() => removeMed(m.id)} onConfirm={(f) => confirmFlag(m.id, f)} />
                 ))}
+                <li>
+                  <Button variant="subtle" size="sm" onClick={addMed}>
+                    <Plus /> Add a medicine
+                  </Button>
+                </li>
               </ul>
             ) : (
-              <>
-                <div className="hidden grid-cols-[minmax(0,1.5fr)_0.8fr_1.3fr_0.8fr] gap-x-4 border-b border-line pb-2 text-[11.5px] font-medium text-muted sm:grid">
-                  <span className="pl-6">Medication</span>
-                  <span>Dose</span>
-                  <span>Frequency</span>
-                  <span>Duration</span>
-                </div>
-                <ul className="divide-y divide-dashed divide-line">
-                  {rx.medications.map((m, i) => (
-                    <MedRowView key={m.id} m={m} index={i} />
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-
-          {/* Additional information */}
-          <div className="grid gap-6 border-t border-line bg-paper/50 px-6 py-6 sm:grid-cols-2 sm:px-8">
-            {rx.findings && (
-              <div className="sm:col-span-2" data-testid="rx-findings">
-                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                  <div className="eyebrow">Key findings today</div>
-                  <HighlightLegend />
-                </div>
-                <p className="text-[14px] leading-relaxed text-ink">
-                  <Highlighted text={rx.findings} keys={false} />
-                </p>
+              <div>
+                {rx.medications.map((m, i) => (
+                  <MedRowView key={m.id} m={m} index={i} />
+                ))}
               </div>
             )}
-            <div className="sm:col-span-2">
-              <div className="eyebrow mb-1">Clinical notes</div>
-              <p className="text-[14px] leading-relaxed text-ink">{complaint || 'No chief complaint recorded.'}</p>
-              {exam && <p className="mt-1 whitespace-pre-wrap text-[13px] text-ink-2">{exam}</p>}
-              <Link to="#" onClick={(e) => { e.preventDefault(); setBackOpen(true) }} className="mt-1 inline-block text-[12.5px] font-medium text-brand-700 hover:underline">
-                Edit clinical notes
-              </Link>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {docField('Investigations advised', 'investigations', 'e.g. CBC, Dengue NS1')}
+              {docField('Advice', 'advice', 'e.g. Plenty of oral fluids')}
+              {docField('Precautions', 'precautions', 'e.g. Return immediately if bleeding or breathlessness')}
+              {docField('Follow-up', 'followUp', 'e.g. Follow up after 2 days with reports')}
             </div>
-            {docField('Investigations advised', 'investigations', 'e.g. CBC, Dengue NS1')}
-            {docField('Advice', 'advice', 'e.g. Plenty of oral fluids')}
-            {docField('Precautions', 'precautions', 'e.g. Return immediately if bleeding or breathlessness')}
-            {docField('Follow-up', 'followUp', 'e.g. Follow up after 2 days with reports')}
-          </div>
+          </RxPaper>
 
-          {/* Final actions */}
-          <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-line bg-surface/95 px-6 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-end sm:px-8">
-            <Button variant="secondary" size="lg" onClick={() => setEditing((e) => !e)}>
-              {editing ? (
-                <>
-                  <Check /> Done editing
-                </>
-              ) : (
-                <>
-                  <Pencil /> Edit Prescription
-                </>
-              )}
-            </Button>
-            <Button
-              size="lg"
-              onClick={() => {
-                setAckFlags(false)
-                setAckApprove(false)
-                setApproveOpen(true)
-              }}
-              className="sm:min-w-[260px]"
-            >
-              <FileSignature /> Approve & Save Prescription
-            </Button>
-          </div>
-        </article>
+        </div>
 
         {/* Review checklist */}
         <aside className="space-y-4 xl:sticky xl:top-6" aria-label="Review checklist">
           <section className="rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-[14px] font-semibold">Before you approve</h2>
+            <div className="mb-4 grid gap-2">
+              <Button
+                size="lg"
+                onClick={() => {
+                  setAckFlags(false)
+                  setAckApprove(false)
+                  setApproveOpen(true)
+                }}
+              >
+                <FileSignature /> Approve & sign
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing((e) => !e)}>
+                {editing ? (
+                  <>
+                    <Check /> Done editing
+                  </>
+                ) : (
+                  <>
+                    <Pencil /> Edit prescription
+                  </>
+                )}
+              </Button>
+            </div>
+            <h2 className="border-t border-line pt-4 text-[14px] font-semibold">Before you approve</h2>
             <ul className="mt-3 space-y-2.5 text-[13.5px]">
               <li className="flex items-start gap-2">
                 {blocking ? <CircleDashed className="mt-0.5 size-4 shrink-0 text-alert" /> : <Check className="mt-0.5 size-4 shrink-0 text-brand-600" />}
@@ -419,9 +366,23 @@ export function PrescriptionReviewPage() {
               </div>
             )}
           </section>
-          <p className="px-1 text-[12px] leading-relaxed text-muted">
-            Cura drafted this from the consultation transcript. Medication details that weren’t dictated are left empty and flagged, never filled in automatically.
-          </p>
+          <div className="flex items-center justify-between gap-2 px-1">
+            <Link to={`/app/consultations/${c.id}/notes`} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-700 hover:underline" data-testid="rx-open-notes">
+              <FileText className="size-3.5" /> Clinical notes
+            </Link>
+            <Popover
+              label="Colour key"
+              align="end"
+              className="w-[280px]"
+              trigger={({ open, toggle, id }) => (
+                <button onClick={toggle} aria-expanded={open} aria-controls={id} className="text-[12.5px] text-muted hover:text-ink">
+                  Colour key
+                </button>
+              )}
+            >
+              <HighlightLegend />
+            </Popover>
+          </div>
         </aside>
       </div>
 

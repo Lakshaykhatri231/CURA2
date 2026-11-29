@@ -33,7 +33,7 @@ export function LiveInsights({ transcript, patient, db }: { transcript: Transcri
   if (empty)
     return (
       <p className="py-3 text-[13px] leading-relaxed text-muted">
-        As you speak, Cura picks out symptoms, durations, vitals, medications, tests and follow-up. They appear here so you can see what will go into the note.
+        Symptoms, vitals, medicines and tests appear here as you talk.
       </p>
     )
 

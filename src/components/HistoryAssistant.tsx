@@ -108,7 +108,7 @@ function AnswerCard({ a, onSource }: { a: AssistantAnswer; onSource?: (id: strin
   )
 }
 
-export function HistoryAssistant({ patient, db, onSource, className }: { patient: Patient; db: CuraDB; onSource?: (id: string) => void; className?: string }) {
+export function HistoryAssistant({ patient, db, onSource, className, bare }: { patient: Patient; db: CuraDB; onSource?: (id: string) => void; className?: string; /** Inside a titled panel: no frame or heading */ bare?: boolean }) {
   const storageKey = `cura.assistant.${patient.id}`
   const [answers, setAnswers] = useState<AssistantAnswer[]>(() => {
     try {
@@ -171,8 +171,8 @@ export function HistoryAssistant({ patient, db, onSource, className }: { patient
   const firstName = patient.name.split(' ')[0]
 
   return (
-    <section className={cn('flex flex-col rounded-xl border border-line bg-surface shadow-soft', className)} aria-label="Medical history assistant">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+    <section className={cn('flex flex-col', bare ? 'h-full' : 'rounded-xl border border-line bg-surface shadow-soft', className)} aria-label="Medical history assistant">
+      <header className={cn('flex items-center justify-between gap-3 border-b border-line px-5 py-3.5', bare && 'hidden')}>
         <div className="flex items-center gap-2.5">
           <span className="inline-flex size-7 items-center justify-center rounded-md bg-brand-50 text-brand-700">
             <Sparkles className="size-3.5" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function HistoryAssistant({ patient, db, onSource, className }: { patient
         </div>
       </header>
 
-      <div ref={listRef} className="relative max-h-[560px] min-h-[120px] flex-1 overflow-y-auto px-5 scrollbar-thin">
+      <div ref={listRef} className={cn('relative min-h-[120px] flex-1 overflow-y-auto px-5 scrollbar-thin', !bare && 'max-h-[560px]')}>
         {answers.length === 0 && !thinking ? (
           <div className="py-5">
             <p className="mb-3 text-[13px] text-muted">Speak or type a question. For example:</p>
@@ -220,7 +220,7 @@ export function HistoryAssistant({ patient, db, onSource, className }: { patient
       <form onSubmit={onSubmit} className="border-t border-line p-3">
         {speech.error && <p className="mb-2 px-1 text-[12px] text-alert">{speech.error}</p>}
         {answers.length > 0 && (
-          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
+          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
             {SUGGESTED_QUESTIONS.slice(1).map((q) => (
               <button key={q} type="button" onClick={() => ask(q)} className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2 hover:border-brand-200 hover:bg-brand-50">
                 {q.replace(/\.$/, '').replace("the patient's ", '')}

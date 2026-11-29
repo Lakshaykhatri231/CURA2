@@ -1,24 +1,39 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowUpRight, FlaskConical, Pill, Stethoscope } from 'lucide-react'
+import { ChevronRight, FlaskConical, HeartPulse, Pill, Stethoscope } from 'lucide-react'
 import type { CuraDB, TimelineEvent } from '@/types'
-import { Badge } from './ui/badge'
-import { formatDate, formatTime } from '@/utils/dates'
+import { formatDate } from '@/utils/dates'
 import { cn } from '@/utils/cn'
-import { formatLabValue, isAbnormal } from '@/utils/labs'
+import { isAbnormal } from '@/utils/labs'
 
 const KIND = {
-  consultation: { Icon: Stethoscope, label: 'Consultation', dot: 'bg-brand text-paper' },
-  prescription: { Icon: Pill, label: 'Prescription', dot: 'bg-surface text-brand-700 border border-brand-200' },
-  lab: { Icon: FlaskConical, label: 'Lab report', dot: 'bg-surface text-info border border-[#c5d5e6]' },
-  vitals: { Icon: Stethoscope, label: 'Vitals', dot: 'bg-surface text-muted border border-line' },
+  consultation: { Icon: Stethoscope, dot: 'bg-brand text-paper' },
+  prescription: { Icon: Pill, dot: 'bg-surface text-brand-700 border border-brand-200' },
+  lab: { Icon: FlaskConical, dot: 'bg-surface text-info border border-[#c5d5e6]' },
+  vitals: { Icon: HeartPulse, dot: 'bg-surface text-muted border border-line' },
 } as const
 
 function monthKey(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
 }
 
-export function ClinicalTimeline({ events, db, highlightId }: { events: TimelineEvent[]; db: CuraDB; highlightId?: string | null }) {
+/**
+ * The patient's history as one line per record. Details open over the page
+ * (`onOpen`), so the list stays easy to scan.
+ * `merge` folds a visit's prescription into the visit's own row.
+ */
+export function ClinicalTimeline({
+  events,
+  db,
+  highlightId,
+  onOpen,
+  merge = false,
+}: {
+  events: TimelineEvent[]
+  db: CuraDB
+  highlightId?: string | null
+  onOpen: (e: TimelineEvent) => void
+  merge?: boolean
+}) {
   const refs = useRef<Record<string, HTMLLIElement | null>>({})
 
   useEffect(() => {
@@ -28,8 +43,17 @@ export function ClinicalTimeline({ events, db, highlightId }: { events: Timeline
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [highlightId, events])
 
+  const visits = new Set(events.filter((e) => e.kind === 'consultation').map((e) => e.refId))
+  const shown = merge
+    ? events.filter((e) => {
+        if (e.kind !== 'prescription') return true
+        const rx = db.prescriptions.find((p) => p.id === e.refId)
+        return !(rx?.consultationId && visits.has(rx.consultationId))
+      })
+    : events
+
   const groups: [string, TimelineEvent[]][] = []
-  for (const e of events) {
+  for (const e of shown) {
     const k = monthKey(e.date)
     const g = groups.find(([m]) => m === k)
     if (g) g[1].push(e)
@@ -40,58 +64,51 @@ export function ClinicalTimeline({ events, db, highlightId }: { events: Timeline
     <div className="space-y-6">
       {groups.map(([month, items]) => (
         <section key={month}>
-          <h3 className="eyebrow mb-3">{month}</h3>
+          <h3 className="eyebrow mb-2 px-2">{month}</h3>
           <ol className="relative">
-            <span className="absolute bottom-2 left-[13px] top-2 w-px bg-line" aria-hidden="true" />
+            <span className="absolute bottom-5 left-[22px] top-5 w-px bg-line" aria-hidden="true" />
             {items.map((e) => {
               const k = KIND[e.kind]
               const consult = e.kind === 'consultation' ? db.consultations.find((c) => c.id === e.refId) : undefined
+              const rx = e.kind === 'prescription' ? db.prescriptions.find((p) => p.id === e.refId) : consult?.prescriptionId ? db.prescriptions.find((p) => p.id === consult.prescriptionId) : undefined
               const lab = e.kind === 'lab' ? db.labReports.find((l) => l.id === e.refId) : undefined
+              const out = lab ? lab.tests.filter(isAbnormal).length : 0
               const highlighted = highlightId && (highlightId === e.refId || highlightId === `VIT-${e.refId}`)
+              const title = e.kind === 'prescription' && rx ? rx.medications.map((m) => m.name).join(', ') || 'Prescription' : e.title
+              const sub = e.kind === 'prescription' ? e.title.replace('Prescription ', '') : e.kind === 'lab' ? lab?.lab ?? '' : e.detail
               return (
                 <li
                   key={e.id}
                   ref={(el) => {
                     refs.current[e.id] = el
                   }}
-                  className={cn('relative flex gap-4 rounded-lg py-2.5 pl-0 pr-2 transition-colors duration-700', highlighted && 'bg-brand-50')}
                 >
-                  <span className={cn('relative z-10 mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full', k.dot)}>
-                    <k.Icon className="size-3.5" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-[12px] font-medium text-muted">{k.label}</span>
-                      <span className="tabular text-[12px] text-faint">
-                        {formatDate(e.date, { year: undefined })} · {formatTime(e.date)}
-                      </span>
-                      {e.origin === 'cura' && (
-                        <Badge tone="brand" size="sm">
-                          Documented with Cura
-                        </Badge>
+                  <button
+                    onClick={() => onOpen(e)}
+                    className={cn(
+                      'group relative grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-4 rounded-xl px-2 py-2.5 text-left transition-colors duration-300 hover:bg-surface hover:shadow-hairline',
+                      highlighted && 'bg-brand-50',
+                    )}
+                  >
+                    <span className={cn('relative z-10 inline-flex size-7 items-center justify-center rounded-full', k.dot)}>
+                      <k.Icon className="size-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14px] font-medium text-ink">{title}</span>
+                      {sub && <span className={cn('block truncate text-[12.5px] text-muted', e.kind === 'prescription' && 'font-mono text-[11.5px]')}>{sub}</span>}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      {lab && (out > 0 ? <Chip tone="alert">{out} outside range</Chip> : <Chip tone="ok">In range</Chip>)}
+                      {e.kind === 'consultation' && rx && (
+                        <Chip tone="plain">
+                          <Pill className="size-3" /> {rx.medications.length}
+                        </Chip>
                       )}
-                    </div>
-                    <div className="mt-0.5 text-[14px] font-medium leading-snug text-ink">{e.title}</div>
-                    <div className="mt-0.5 text-[13px] leading-snug text-ink-2">{e.detail}</div>
-                    {consult?.summary && <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{consult.summary}</p>}
-                    {lab && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {lab.tests.map((t) => {
-                          const out = isAbnormal(t)
-                          return (
-                            <span key={t.name} className={cn('tabular rounded-[5px] border px-1.5 py-0.5 text-[11.5px]', out ? 'border-alert-line bg-alert-bg text-alert' : t.qualitative ? 'border-brand-200 bg-ok-bg text-ok' : 'border-line bg-paper text-ink-2')}>
-                              {t.name} <span className="font-semibold">{formatLabValue(t)}</span>
-                            </span>
-                          )
-                        })}
-                      </div>
-                    )}
-                    {e.kind === 'prescription' && (
-                      <Link to={`/app/prescriptions/${e.refId}`} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-brand-700 hover:underline">
-                        View prescription <ArrowUpRight className="size-3" />
-                      </Link>
-                    )}
-                  </div>
+                      {e.origin === 'cura' && <Chip tone="brand">Cura</Chip>}
+                      <span className="tabular hidden w-[52px] text-right text-[12px] text-faint sm:inline">{formatDate(e.date, { year: undefined })}</span>
+                      <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink-2" aria-hidden="true" />
+                    </span>
+                  </button>
                 </li>
               )
             })}
@@ -99,5 +116,21 @@ export function ClinicalTimeline({ events, db, highlightId }: { events: Timeline
         </section>
       ))}
     </div>
+  )
+}
+
+function Chip({ tone, children }: { tone: 'alert' | 'ok' | 'brand' | 'plain'; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'hidden items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium md:inline-flex',
+        tone === 'alert' && 'bg-alert-bg text-alert',
+        tone === 'ok' && 'bg-ok-bg text-ok',
+        tone === 'brand' && 'bg-brand-50 text-brand-700',
+        tone === 'plain' && 'bg-sunken text-ink-2',
+      )}
+    >
+      {children}
+    </span>
   )
 }

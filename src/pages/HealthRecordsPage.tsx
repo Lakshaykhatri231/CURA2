@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { CloudUpload, FileJson, Landmark, Loader2, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CloudUpload, FileJson, Info, Landmark, Loader2, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { SyncRecord } from '@/types'
 import { useDB } from '@/services/store'
 import { SIMULATION_NOTICE, syncToNationalRecord } from '@/services/healthSync'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/EmptyState'
+import { Popover } from '@/components/ui/popover'
 import { formatDate, formatTime } from '@/utils/dates'
 
 export function HealthRecordsPage() {
@@ -41,25 +42,32 @@ export function HealthRecordsPage() {
     <div className="space-y-8">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="eyebrow">ABDM-style · simulated</p>
+          <div className="flex items-center gap-2">
+            <p className="eyebrow">ABDM-style</p>
+            <Popover
+              label="About this simulation"
+              align="start"
+              className="w-[340px]"
+              trigger={({ open, toggle, id }) => (
+                <button onClick={toggle} aria-expanded={open} aria-controls={id} className="inline-flex items-center gap-1 rounded-full border border-dashed border-warn-line bg-warn-bg px-2 py-0.5 text-[11px] font-medium text-warn" data-testid="sim-notice">
+                  <TriangleAlert className="size-3" aria-hidden="true" /> Simulated
+                  <Info className="size-3 opacity-70" aria-hidden="true" />
+                </button>
+              )}
+            >
+              <div className="space-y-2 text-[12.5px] leading-relaxed text-ink-2">
+                <p>Each approved consultation and report is packed as a FHIR document, encrypted, hashed and sent to the patient’s national record through their ABHA number.</p>
+                <p className="text-warn">{SIMULATION_NOTICE} ABHA numbers here are fictional. Encryption and hashing run in your browser; nothing leaves this device.</p>
+              </div>
+            </Popover>
+          </div>
           <h1 className="display mt-2 text-[44px]">Health record sync</h1>
-          <p className="mt-1 max-w-2xl text-[14px] text-ink-2">
-            Every approved consultation and every report is packaged as a FHIR document, encrypted, hashed and sent to the patient’s national health record, linked to their ABHA number.
-          </p>
         </div>
         <Button onClick={runBackfill} disabled={!unsynced.length || !!backfill} variant="secondary">
           {backfill ? <Loader2 className="animate-spin" /> : <CloudUpload />}
           {backfill ? `Syncing ${backfill.done}/${backfill.total}` : unsynced.length ? `Sync ${unsynced.length} older records` : 'Everything is synced'}
         </Button>
       </header>
-
-      <div className="flex items-start gap-3 rounded-xl border border-dashed border-warn-line bg-warn-bg px-5 py-4 text-[13.5px] text-warn" role="note" data-testid="sim-notice">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p>
-          <span className="font-semibold">{SIMULATION_NOTICE.split('.')[0]}.</span>
-          {SIMULATION_NOTICE.slice(SIMULATION_NOTICE.indexOf('.') + 1)} ABHA numbers shown here are fictional. Encryption and hashing run for real in your browser; nothing leaves this device.
-        </p>
-      </div>
 
       <dl className="grid grid-cols-2 gap-y-6 rounded-xl border border-line bg-surface py-5 md:grid-cols-4">
         {[
@@ -81,14 +89,13 @@ export function HealthRecordsPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full min-w-[760px] text-[13.5px]" data-testid="sync-table">
+          <table className="w-full min-w-[620px] text-[13.5px]" data-testid="sync-table">
             <thead className="border-b border-line bg-paper text-left text-[11.5px] uppercase tracking-[0.06em] text-muted">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Synced</th>
                 <th className="px-4 py-2.5 font-semibold">Patient · demo ABHA</th>
                 <th className="px-4 py-2.5 font-semibold">Record</th>
-                <th className="px-4 py-2.5 font-semibold">Acknowledgement</th>
-                <th className="px-4 py-2.5 font-semibold">SHA-256</th>
+                <th className="px-4 py-2.5 font-semibold">Status</th>
                 <th className="px-4 py-2.5" />
               </tr>
             </thead>
@@ -113,12 +120,9 @@ export function HealthRecordsPage() {
                       <div className="mt-0.5 font-mono text-[11.5px] text-muted">{r.refId}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 font-mono text-[12px] text-ok">
-                        <ShieldCheck className="size-3.5" /> {r.ackId}
+                      <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ok">
+                        <ShieldCheck className="size-3.5" /> Acknowledged
                       </span>
-                    </td>
-                    <td className="max-w-[160px] truncate px-4 py-3 font-mono text-[11.5px] text-muted" title={r.sha256}>
-                      {r.sha256}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button size="sm" variant="ghost" onClick={() => setOpen(r)}>
@@ -134,6 +138,20 @@ export function HealthRecordsPage() {
       )}
 
       <Dialog open={!!open} onClose={() => setOpen(undefined)} title={open ? `FHIR bundle · ${open.bundleId}` : ''} description="What would be shared with the patient’s health record (simulated)." className="max-w-3xl">
+        {open && (
+          <dl className="mb-3 grid gap-2 text-[12px] sm:grid-cols-2">
+            <div className="rounded-lg bg-paper px-3 py-2">
+              <dt className="text-muted">Acknowledgement</dt>
+              <dd className="font-mono text-ok">{open.ackId}</dd>
+            </div>
+            <div className="min-w-0 rounded-lg bg-paper px-3 py-2">
+              <dt className="text-muted">SHA-256</dt>
+              <dd className="truncate font-mono text-ink-2" title={open.sha256}>
+                {open.sha256}
+              </dd>
+            </div>
+          </dl>
+        )}
         {open && (
           <pre className="max-h-[60vh] overflow-auto rounded-lg border border-line bg-paper p-4 font-mono text-[11.5px] leading-relaxed text-ink-2 scrollbar-thin" data-testid="bundle-json">
             {JSON.stringify(open.payload, null, 2)}

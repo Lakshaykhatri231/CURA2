@@ -1,15 +1,480 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Cura — a voice-first AI clinical assistant for doctors in India." />
-    <meta name="theme-color" content="#F6F4EE" />
-    <title>Cura — Just bolo. Cura handles the paperwork.</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cura: voice clinical notes for OPD doctors in India</title>
+<meta name="description" content="Cura turns a doctor and patient talking in Hindi, English or Hinglish into a clinical note and a prescription draft that the doctor signs.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cura: voice clinical notes for OPD doctors in India">
+<meta property="og:description" content="Talk to your patient. Cura writes the note and the prescription draft for you to sign.">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f6f4ee">
+<!-- <link rel="canonical" href="https://[the live domain]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f6f4ee; --p-surface: #ece8de; --p-ink: #1a1d1b; --p-muted: #5f655f;
+  --p-accent: #1e4a3c; --p-accent-ink: #f6f4ee; --p-action: #1e4a3c; --p-action-ink: #f6f4ee;
+  --p-inv-bg: #1a1d1b; --p-inv-surface: #272927; --p-inv-ink: #f6f4ee; --p-inv-muted: #9a9a96;
+  --p-inv-accent: #f6f4ee; --p-inv-accent-ink: #1a1d1b; --p-inv-action: #f6f4ee; --p-inv-action-ink: #1a1d1b;
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-text: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}
+</style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="/assets/ui/voice/fragment.css">
+<link rel="stylesheet" href="/assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="/assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="/assets/ui/notify/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/iris-opens/moment.js">
+<script>document.documentElement.classList.add('sc-js');setTimeout(()=>document.documentElement.classList.add('sc-safe'),2500)</script>
+<link rel="stylesheet" href="/assets/scenes/scenes.css">
+<link rel="stylesheet" href="/assets/scenes/parts-lock-into-the-whole/scene.css">
+<style>
+  /* the nav logo: Cura's own mark beside the name */
+  .nav__logo > svg { width: 26px; height: 26px; flex: none; }
+
+  /* hero: the consultation window on the lit ground with one soft light */
+  .hero__art { background:
+      radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+      radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+      var(--ground-bg); }
+  .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+  .hero__proof { font-size: var(--t-small); color: var(--ink); }
+  .d-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);
+           box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .45); text-align: left; }
+  .d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; color: #5d6268; white-space: nowrap; }
+  .d-win__dots { display: flex; gap: 6px; } .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdfe2; }
+  .d-win__body { display: grid; grid-template-columns: 150px 1fr; min-height: 420px; }
+  .d-side { padding: 14px 10px; border-right: 1px solid rgb(0 0 0 / .07); display: grid; align-content: start; gap: 2px; font-size: 13px; color: #4d5257; }
+  .d-side > span { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; }
+  .d-side > span.is-on { background: rgb(0 0 0 / .05); color: #16181a; font-weight: 500; }
+  .d-side > span i { width: 14px; height: 14px; border-radius: 4px; background: currentColor; opacity: .3; flex: none; }
+  .d-side .d-side__label { color: #6b7076; height: 26px; margin-top: 8px; }
+  .d-main { padding: 16px 18px; display: grid; align-content: start; gap: 12px; min-width: 0; padding-right: var(--ly-cut-room); }
+  .d-main__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .d-main__head h4 { font: 600 16px/1.2 var(--font-text); letter-spacing: -0.01em; margin: 0; color: inherit; }
+  .d-rows { display: grid; border-top: 1px solid rgb(0 0 0 / .07); }
+  .d-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; }
+  .d-who { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: #e4ece7; color: #1e4a3c; }
+  .d-who--p { background: #efe9dc; color: #6b4f1d; }
+  .d-row b { display: block; font-weight: 500; color: #16181a; }
+  .d-row small { color: #6b7076; font-size: 13px; }
+  .d-row s { color: #8a8f94; }
+  .d-chip { justify-self: end; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 13px; font-weight: 500; background: #e7f4ec; color: #17673f; white-space: nowrap; }
+  .d-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .d-chip--fix { background: #fdf0dc; color: #8a5300; }
+  .d-chip--out { background: #eeeeec; color: #5d6268; }
+  .d-chip--rec { background: #fbe6e3; color: #a3271b; }
+  .d-card { background: #fff; color: #16181a; border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text); text-align: left;
+            box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 18px 44px -20px rgb(0 0 0 / .45); }
+  .d-card h5 { margin: 0 0 4px; font: 600 14px/1.3 var(--font-text); }
+  .d-card__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+  .d-note__line:first-of-type { border-top: 0; }
+  .d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e7f4ec; color: #17673f; font-style: normal; font-size: 13px; font-weight: 700; }
+  .d-note__line i.warn { background: #fdf0dc; color: #8a5300; }
+  .d-note__line b { font-weight: 500; color: #16181a; }
+  @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+  @media (max-width: 1279px) { .d-win__body { grid-template-columns: 1fr; } .d-side { display: none; } .d-row:nth-child(n+6) { display: none; } }
+  @media (max-width: 639px) { .d-row:not(:nth-child(3)) { display: none; } }
+
+  /* the app frame: the queue beside the open note, one window across the wrap */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  .app .ui-doc { width: 100%; padding: 32px 264px 0 40px; }
+  .app .ui-doc__note { right: 32px; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+    .app .ui-doc { padding: 24px 240px 0 24px; }
+    .app .ui-doc__note { right: 24px; }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+    .app .ui-doc { padding: 16px 32px 0 16px; }
+    .app .ui-doc__note { right: 8px; }
+  }
+
+  /* the four feature cards */
+  #features .panel { --p-h: 336px; }
+  @media (min-width: 640px) and (max-width: 1279px) { #features .panel { --p-h: 300px; } }
+  @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
+
+  /* the prescription review screen that assembles in the scene: a light screen on the dark band */
+  .cura-rx { --card: #ffffff; --surface: #f3f1ec; --ink: #16181a; --muted: #5d6268; --line: #e3e0d8; color: var(--ink); }
+  .cura-rx .pl__bar { display: flex; align-items: center; gap: 12px; padding: 0 14px; color: var(--muted); white-space: nowrap; }
+  .cura-rx .pl__bar b { color: var(--ink); font-weight: 600; }
+  .cura-rx .dots { display: inline-flex; gap: 5px; margin-right: 4px; } .cura-rx .dots i { width: 9px; height: 9px; border-radius: 50%; background: #d9d6cd; }
+  .cura-rx .approve { margin-left: auto; color: #8a5a12; font-weight: 500; }
+  .cura-rx .pl__side { padding: 14px 12px; display: grid; align-content: start; gap: 4px; }
+  .cura-rx .pl__side small { margin: 10px 0 2px; font-size: 13px; color: var(--muted); }
+  .cura-rx .pl__side small:first-child { margin-top: 0; }
+  .cura-rx .pl__side b { font-weight: 600; }
+  .cura-rx .allergy { justify-self: start; padding: 2px 8px; border-radius: 99px; background: #f8e6e0; color: #a83a25; font-weight: 600; }
+  .cura-rx .pl__main { padding: 16px 18px; display: grid; align-content: start; gap: 12px; }
+  .cura-rx .pl__title { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .cura-rx .dx { padding: 8px 10px; border-radius: 8px; background: var(--surface); }
+  .cura-rx mark { padding: 0 3px; border-radius: 4px; font-weight: 600; color: inherit; }
+  .cura-rx mark.bad { background: #f8e6e0; color: #a83a25; } .cura-rx mark.good { background: #e6f1ea; color: #2f6d58; }
+  .cura-rx table { width: 100%; border-collapse: collapse; }
+  .cura-rx th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .cura-rx td { padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .cura-rx th + th, .cura-rx td + td { padding-left: 12px; }
+  .cura-rx td b { font-weight: 600; }
+  .cura-rx .gap { color: #8a5a12; font-weight: 600; }
+  .cura-rx .pl__insp { padding: 14px 12px; display: grid; align-content: start; gap: 10px; }
+  .cura-rx .pl__insp h4 { margin: 0; font: 500 13px/1.4 var(--font-text); color: var(--muted); }
+  .cura-rx .ev { display: grid; gap: 3px; padding: 9px 10px; border-radius: 8px; background: var(--surface); }
+  .cura-rx .ev b { font-weight: 600; font-family: var(--font-mono); font-size: 13px; color: #1e4a3c; }
+  .cura-rx .ev--flag { background: #fbf0da; } .cura-rx .ev--flag b { color: #8a5a12; }
+
+  /* the browsers that run Cura, beside the questions */
+  .browsers { display: flex; gap: var(--s-4); margin-top: var(--s-6); }
+  .browsers__line { margin-top: var(--s-5); max-width: 34ch; }
+</style>
+</head>
+<body>
+<!-- type: software (Cura, a voice clinical assistant prototype for OPD doctors)
+     deal: hero collage, nav nav-centre, close close-type, footer footer-statement, rhythm dark-band,
+           buttons arrow, mark: Cura's own logo (replaces the dealt "stack"), ground sage
+     palette: Cura's own colours (start.mjs brand: paper #f6f4ee, ink #1a1d1b, forest #1e4a3c) in place of
+           the dealt white-link-blue, which clashes with the client's green logo; type manrope
+     scene: parts-lock-into-the-whole on the dark band (the page's one effect, #review; re-dealt: dot-becomes-the-full-stop's picture-less statement section failed the checker); moment: iris-opens (#product) -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E4A3C"/><path d="M21.5 11.2a7 7 0 1 0 0 9.6" fill="none" stroke="#F6F4EE" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.7" fill="#C9E4D6"/></svg>Cura</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#product">Product</a></div>
+      <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
+      <div class="nav__item"><a class="nav__link" href="#review">Safety</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="/app">Try the demo</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Voice clinical notes for OPD doctors in India</h1>
+        <p class="hero__lead">Talk to your patient in Hindi, English or Hinglish. Cura writes the clinical note and the prescription draft, with every fact linked to the line it came from.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/app">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#product">See the note</a></div>
+        <p class="hero__proof">Runs in Chrome or Edge. No install, no account, no API key.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="Cura's live consultation for token 21: the transcript with a corrected fever duration and small talk left out, and the clinical note drafted from it">
+        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
+          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Cura · Token 21 · Ramesh Kumar Sharma</span></div>
+          <div class="d-win__body">
+            <div class="d-side">
+              <span><i></i>Queue</span><span class="is-on"><i></i>Consult</span><span><i></i>Notes</span><span><i></i>Records</span>
+              <span class="d-side__label">OPD Room 3</span><span><i></i>Token 22</span><span><i></i>Token 23</span>
+            </div>
+            <div class="d-main">
+              <div class="d-main__head"><h4>Live transcript</h4><span class="d-chip d-chip--rec">Listening</span></div>
+              <div class="d-rows">
+                <div class="d-row"><span class="d-who d-who--p">P</span><div><b>Traffic bahut tha, match bhi dekha</b><small>Patient · T2</small></div><span class="d-chip d-chip--out">Left out</span></div>
+                <div class="d-row"><span class="d-who">D</span><div><b>Pichli baar fever tha. Ab kaisa hai?</b><small>Doctor · T3</small></div><span class="d-chip">Clinical</span></div>
+                <div class="d-row"><span class="d-who d-who--p">P</span><div><b>Pichle <s>3 din</s> 4 din se bukhar hai</b><small>Patient · T4</small></div><span class="d-chip d-chip--fix">Corrected</span></div>
+                <div class="d-row"><span class="d-who d-who--p">P</span><div><b>Raat ko 102 tak jaata hai</b><small>Patient · T6</small></div><span class="d-chip">Clinical</span></div>
+                <div class="d-row"><span class="d-who">D</span><div><b>Temperature 101.4, BP 136 by 86</b><small>Doctor · T7</small></div><span class="d-chip">Vitals</span></div>
+                <div class="d-row"><span class="d-who">D</span><div><b>Cura, report kholo</b><small>Doctor · T11</small></div><span class="d-chip d-chip--out">Command</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
+          <div class="d-card__row"><h5>Clinical note</h5><span class="d-chip" data-step data-step-at="4">Draft ready</span></div>
+          <div class="d-note__line" data-step><i>✓</i><span><b>Fever for 4 days</b>, from T4</span></div>
+          <div class="d-note__line" data-step><i class="warn">!</i><span><b>Platelets 1.1 lakh</b>, below range</span></div>
+          <div class="d-note__line" data-step><i>✓</i><span><b>2 lines</b> of small talk left out</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section ground-surface" id="product" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="product-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="product-h">Cura’s OPD queue and clinical note, in one window</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Call a token and start talking. The note fills in as you speak, and each line is marked with the transcript line or report it came from.</p>
+          <p><a class="link" href="/app">See a consultation</a></p>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Cura's OPD queue for OPD Room 3 beside the open clinical note for token 21, with the fever duration marked as corrected and the low platelet count marked from the CBC report" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Waiting" data-work="In room" data-done="Signed">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1E4A3C"/><path d="M21.5 11.2a7 7 0 1 0 0 9.6" fill="none" stroke="#F6F4EE" stroke-width="2.6" stroke-linecap="round"/></svg>OPD Room 3 <i>/</i> <b>Today</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Queue<em>5</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>Patients</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Notes<em>4</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Signed</span>
+                <span class="ui-win__label">Screens</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Display</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Nurse</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Patient</span><span>Reason</span><span>Status</span><span>Token</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">RS</span><span class="ui-win__who">Ramesh Kumar Sharma</span><span class="ui-win__sub">Fever not settling, with reports</span><span class="ui-win__st" data-st>Waiting</span><span class="ui-win__age">21</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">PN</span><span class="ui-win__who">Priya Nair</span><span class="ui-win__sub">Thyroid review</span><span class="ui-win__st" data-st>Waiting</span><span class="ui-win__age">22</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">MK</span><span class="ui-win__who">Mohammed Arif Khan</span><span class="ui-win__sub">Asthma review</span><span class="ui-win__st" data-st>Waiting</span><span class="ui-win__age">23</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">SD</span><span class="ui-win__who">Sunita Devi</span><span class="ui-win__sub">Knee pain and BP review</span><span class="ui-win__st" data-st>Waiting</span><span class="ui-win__age">24</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">AM</span><span class="ui-win__who">Arjun Mehta</span><span class="ui-win__sub">Ankle follow-up</span><span class="ui-win__st" data-st>Waiting</span><span class="ui-win__age">25</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">KR</span><span class="ui-win__who">Kamala Rao</span><span class="ui-win__sub">Diabetes review, HbA1c</span><span class="ui-win__st is-done" data-st>Signed</span><span class="ui-win__age">20</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">VS</span><span class="ui-win__who">Vikram Singh</span><span class="ui-win__sub">Cough for 2 weeks</span><span class="ui-win__st is-done" data-st>Signed</span><span class="ui-win__age">19</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">FB</span><span class="ui-win__who">Fatima Begum</span><span class="ui-win__sub">BP check, new readings</span><span class="ui-win__st is-done" data-st>Signed</span><span class="ui-win__age">18</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">AG</span><span class="ui-win__who">Anil Gupta</span><span class="ui-win__sub">Lower back pain</span><span class="ui-win__st is-done" data-st>Signed</span><span class="ui-win__age">17</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Token 21 · Ramesh Kumar Sharma, 58 · draft</div>
+              <div class="ui-doc__title">Clinical note</div>
+              <div class="ui-doc__text">Chief complaint: fever for <mark class="ui-doc__mark is-on">4 days</mark>, with headache and weakness. Rises to 102 °F at night. No cough.</div>
+              <div class="ui-doc__text">History: diabetic on metformin 500 mg twice daily. Paracetamol from the last visit taken, fever persists.</div>
+              <div class="ui-doc__text">Examination: temperature 101.4 °F, BP 136/86 mmHg, pulse 96.</div>
+              <div class="ui-doc__text">Investigations: <mark class="ui-doc__mark" data-kind="Report" data-msg="Below the 1.5 to 4.1 lakh range. Dengue NS1 negative." data-where="CBC and NS1, opened by voice at T11">platelets 1.1 lakh</mark>, dengue NS1 negative.</div>
+              <div class="ui-doc__text">Impression: likely viral fever with low platelets.</div>
+              <div class="ui-doc__text">Plan: paracetamol 650 mg three times a day for 3 days, ORS, fluids and rest. Avoid ibuprofen. Repeat CBC in 2 days.</div>
+              <div class="ui-doc__text">Allergy on file: sulfa drugs. No conflict with the drugs above.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Corrected</span></div>
+              <div class="ui-doc__msg" data-doc-msg>The patient said 3 days, then corrected it to 4.</div>
+              <div class="ui-doc__where" data-doc-where>Transcript, lines T4 and T5</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="features-h">What Cura does in the room. <span class="muted">Four jobs, all by voice.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Suggests the first questions</h3>
+            <p>Taken from the last visit and his reports, so you start where you left off three days ago.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:max(40px, 50% - 114px);--ay-sm:16px" data-ui-loop>
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head"><div class="ui-title">Start with these</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>1 of 4</div></div>
+                  <div class="ui-checks__bar"><i data-checks-bar style="--k:0.25"></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Is the fever still there?</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Were the CBC and NS1 done?</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Metformin taken every day?</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Home BP readings this week?</span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Opens reports by voice</h3>
+            <p>Say “Cura, report kholo” and the CBC opens with low values in red. Commands never enter the note.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:264px;--ax:max(24px, 50% - 132px);--ay:max(24px, 50% - 168px);--ay-sm:16px">
+                <div class="ui ui-panel ui-voice" data-ui="voice" data-ui-opts='{"orb": false}'>
+                  <div class="ui-voice__top"><span class="ui-chip ui-chip--ink">Listening</span><span class="ui-spacer"></span><span class="ui-voice__time" data-voice-time>04:12</span></div>
+                  <div class="ui-voice__orb" data-voice-orb></div>
+                  <div class="ui-voice__who"><span class="ui-voice__name">Cura</span><span class="ui-voice__with">with Dr. Kavya Menon</span></div>
+                  <div class="ui-voice__cap" data-voice-cap>CBC open. Platelets 1.1 lakh, low. NS1 negative.</div>
+                  <div class="ui-voice__bar">
+                    <span class="ui-voice__btn" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/></svg></span>
+                    <span class="ui-voice__wave" aria-hidden="true"><i style="--h:4"></i><i style="--h:7"></i><i style="--h:12"></i><i style="--h:9"></i><i style="--h:16"></i><i style="--h:11"></i><i style="--h:20"></i><i style="--h:14"></i><i style="--h:8"></i><i style="--h:17"></i><i style="--h:12"></i><i style="--h:6"></i><i style="--h:10"></i><i style="--h:18"></i><i style="--h:13"></i><i style="--h:7"></i><i style="--h:15"></i><i style="--h:9"></i><i style="--h:5"></i><i style="--h:11"></i><i style="--h:7"></i><i style="--h:4"></i></span>
+                    <span class="ui-voice__btn ui-voice__end" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.2 9.6c3.4-2.6 8.2-2.6 11.6 0l-1.1 1.9-2.5-.9V8.9a7.5 7.5 0 0 0-4.4 0v1.7l-2.5.9z"/></svg></span>
+                  </div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Answers clinical questions from records</h3>
+          <p>Ask how his blood pressure has changed. The answer names the visits it used, and nothing outside his file.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:16px">
+              <div class="ui ui-panel ui-chat" data-ui="chat">
+                <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Ask Cura</div><span class="ui-chat__online">Ramesh K. Sharma</span><span class="ui-spacer"></span></div>
+                <div class="ui-chat__body">
+                  <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">How has his BP changed in six months?</span></div>
+                  <div class="ui-msg ui-msg--bot" data-chat-a>
+                    <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                    <span class="ui-msg__col">
+                      <span class="ui-chat__answer">Down from <b>152/96</b> when amlodipine was started to <b>136/86</b> today.</span>
+                      <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Vitals, 4 visits</span></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="ui-chat__input"><span class="ui-chat__ph">Ask about this patient</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Calls token 22 when you finish</h3>
+          <p>30 seconds after you end a consultation, the next patient is called on the waiting-room screen in English and Hindi.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 150px)">
+              <div class="ui ui-notify" data-ui="notify">
+                <ul class="ui-notify__list" data-notify-list>
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Token 22 called to OPD Room 3<time>now</time></span><span class="ui-note__body">Priya Nair, thyroid review</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Hold</span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Prescription signed<time>1m</time></span><span class="ui-note__body">Token 21, saved to his record</span></span></li>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">NS</span><span class="ui-note__text"><span class="ui-note__title">Nurse station sent a report<time>6m</time></span><span class="ui-note__body">CBC and dengue NS1, token 21</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sc ground-inverse" id="review" data-big-scene="parts-lock-into-the-whole" data-big-scene-opts='{"hold": 1}' style="--h: 1" aria-labelledby="pl-h">
+    <div class="sc__stage">
+      <p class="pl__word" aria-hidden="true">Ramesh</p>
+      <div class="pl__ui cura-rx" data-ui role="img" aria-label="Cura's prescription review for Ramesh Kumar Sharma: low platelets marked red, dengue NS1 negative marked green, each line linked to its evidence, and approval held until the ORS frequency is added">
+        <div class="pl__panel pl__bar"><span class="dots"><i></i><i></i><i></i></span><b>Cura</b><span>Prescription review</span><span class="approve">Not signed yet</span></div>
+        <div class="pl__panel pl__side"><small>Patient</small><b>Ramesh Kumar Sharma</b><span>58 y · male · token 21</span><small>Allergy</small><span class="allergy">Sulfa drugs</span><small>Today</small><span>Temp 101.4 °F</span><span>BP 136/86</span><span>Pulse 96</span></div>
+        <div class="pl__panel pl__main">
+          <p class="pl__title">Prescription for <span class="pl__title-word">Ramesh</span></p>
+          <p class="dx">Likely viral fever with <mark class="bad" data-layer="1">low platelets</mark>, <mark class="good" data-layer="1">dengue NS1 negative</mark>.</p>
+          <table>
+            <thead><tr><th>Medicine</th><th>Dose</th><th>How often</th><th>Days</th></tr></thead>
+            <tbody>
+              <tr><td><b>Paracetamol</b></td><td>650 mg</td><td>1-1-1, after food</td><td>3</td></tr>
+              <tr><td><b>ORS</b></td><td>1 sachet in 1 L</td><td class="gap" data-layer="3">Not said</td><td>3</td></tr>
+              <tr><td><b>Repeat CBC</b></td><td>Test</td><td>Once</td><td>In 2</td></tr>
+            </tbody>
+          </table>
+          <p data-layer="2">Advice: plenty of fluids and rest. Avoid ibuprofen.</p>
+        </div>
+        <div class="pl__panel pl__insp">
+          <h4>Evidence</h4>
+          <div class="ev" data-layer="1"><b>T4</b>Fever for 4 days, corrected from 3</div>
+          <div class="ev" data-layer="2"><b>CBC report</b>Platelets 1.1 lakh, below range</div>
+          <div class="ev ev--flag" data-layer="3"><b>Missing</b>ORS frequency. Add it to approve.</div>
+        </div>
+      </div>
+      <div class="pl__spec">
+        <h2 id="pl-h">Cura checks it, the doctor signs it</h2>
+        <dl><div><dt>Allergies</dt><dd>Checked against each drug</dd></div><div><dt>Missing doses</dt><dd>Block approval</dd></div><div><dt>Evidence</dt><dd>Linked to every line</dd></div><div><dt>Final record</dt><dd>Only after you sign</dd></div></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <h2 id="faq-h">Questions</h2>
+          <div class="browsers">
+            <span class="ic-tile ic-tile--56"><img class="ic ic-48" src="/assets/icons/chrome.svg" alt="Chrome" width="48" height="48"></span>
+            <span class="ic-tile ic-tile--56"><img class="ic ic-48" src="/assets/icons/microsoft-edge.svg" alt="Microsoft Edge" width="48" height="48"></span>
+          </div>
+          <p class="browsers__line">Voice input runs in Chrome and Microsoft Edge, on a computer or Android.</p>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>What happens in other browsers?</h3><p>The demo still works: a labelled demo mode types out a sample Hinglish consultation instead of listening.</p></div>
+          <div class="faq__item"><h3>Does an AI service read the clinical notes?</h3><p>No. The browser turns speech into text, then a rule-based engine on your device builds the note. No AI service is called.</p></div>
+          <div class="faq__item"><h3>Is any clinical data in the demo real?</h3><p>No. Every patient, doctor and record is fictional, and it all stays in your browser’s storage.</p></div>
+          <div class="faq__item"><h3>Is the ABDM sync feature connected?</h3><p>No. The ABDM-style sync is simulated: it builds a FHIR bundle, encrypts and hashes it in the browser and logs a local receipt.</p></div>
+          <div class="faq__item"><h3>Can a clinical note be wrong?</h3><p>It can miss things, which is why it stays a draft. What Cura cannot find is flagged and left blank, never guessed.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Run a consultation in the demo</h2>
+        <p>It opens in your browser. Talk in Chrome or Edge, or play the sample in any browser.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/app">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E4A3C"/><path d="M21.5 11.2a7 7 0 1 0 0 9.6" fill="none" stroke="#F6F4EE" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.7" fill="#C9E4D6"/></svg>Cura</a>
+          <p class="footer__lede">A voice-first clinical assistant prototype for Indian OPDs, built for Build for Bharat.</p>
+        </div>
+        <div class="span-2 start-7 footer__col"><h3>Product</h3><ul><li><a href="#product">Note</a></li><li><a href="#features">Features</a></li><li><a href="#review">Safety</a></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div class="span-3 start-10 footer__col"><h3>Demo screens</h3><ul><li><a href="/app">Doctor workspace</a></li><li><a href="/display">Waiting-room display</a></li><li><a href="/nurse">Nurse station</a></li><li><a href="/app/health-records">Health records</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Cura · a prototype with fictional data, not for clinical use</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script type="module" src="/assets/scenes/scenes.js"></script>
+</body>
 </html>
