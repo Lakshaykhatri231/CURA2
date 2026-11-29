@@ -15,7 +15,7 @@ export function Logo({ to = '/', className, tone = 'ink' }: { to?: string; class
   return (
     <Link to={to} className={cn('group inline-flex items-center gap-2.5', className)} aria-label="Cura home">
       <LogoMark />
-      <span className={cn('display text-[26px] leading-none tracking-[-0.02em]', tone === 'paper' ? 'text-paper' : 'text-ink')}>Cura</span>
+      <span className={cn('display text-[22px] leading-none tracking-[-0.03em]', tone === 'paper' ? 'text-paper' : 'text-ink')}>Cura</span>
     </Link>
   )
 }

@@ -193,7 +193,7 @@ export function QueueCaller({ children }: { children: ReactNode }) {
               </motion.div>
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7, duration: 0.5 }}>
                 <div className="mt-8 text-[12px] font-semibold uppercase tracking-[0.2em] text-brand-200">Now calling</div>
-                <div className="display mt-2 text-[44px] leading-none text-white">{calling.patientName}</div>
+                <div className="display mt-2 text-[34px] leading-none text-white">{calling.patientName}</div>
                 <div className="mt-3 inline-flex items-center gap-1.5 text-[15px] text-brand-100">
                   <ArrowRight className="size-4" /> Please come to {calling.room}
                 </div>

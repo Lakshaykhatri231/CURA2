@@ -112,7 +112,7 @@ export function DisplayBoardPage() {
                 <div className="tabular font-mono text-[200px] font-semibold leading-none tracking-[-0.04em]" data-testid="display-token">
                   {call.token}
                 </div>
-                <div className="display mt-2 text-[56px]">{name}</div>
+                <div className="display mt-2 text-[44px]">{name}</div>
                 <div className="mt-3 text-[24px] text-brand-100">Please come to {call.room}</div>
                 <div className="mt-1 text-[20px] text-brand-200/80">कृपया {call.room.replace('OPD Room', 'ओपीडी कमरा')} में आइए</div>
               </motion.div>

@@ -443,7 +443,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                 </motion.div>
               ) : (
                 <motion.div key="mic" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">
-                  <MicButton size="xl" state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
+                  <MicButton size="xl" levels={audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
 
                   <div className="-mt-20 flex flex-col items-center">
                     <p className="text-[19px] font-medium tracking-[-0.01em] text-ink" aria-live="polite">
@@ -639,8 +639,8 @@ function StatusClock({ phase, elapsed }: { phase: CapturePhase; elapsed: number 
   return (
     <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2.5 rounded-full border border-line/80 bg-surface/70 py-1.5 pl-3 pr-3.5 backdrop-blur lg:flex" role="status" aria-live="polite">
       <span className="relative flex size-2.5">
-        {live && <span className="absolute inset-0 animate-ping rounded-full bg-rec/60" />}
-        <span className={cn('relative size-2.5 rounded-full', live ? 'bg-rec' : phase === 'paused' ? 'bg-[#c99a4a]' : phase === 'demo' ? 'bg-brand-500' : 'bg-line-strong')} />
+        {live && <span className="absolute inset-0 animate-ping rounded-full bg-brand-500/60" />}
+        <span className={cn('relative size-2.5 rounded-full', live ? 'bg-brand-500 shadow-[0_0_8px_#5dffb4]' : phase === 'paused' ? 'bg-[#c99a4a]' : phase === 'demo' ? 'bg-brand-500' : 'bg-line-strong')} />
       </span>
       <span className="text-[12.5px] font-medium text-ink-2">{label}</span>
       <span className="tabular font-mono text-[12.5px] text-muted">{formatDuration(elapsed)}</span>
@@ -706,7 +706,7 @@ function DockButton({ icon, label, hotkey, count, live, active, onClick, testId 
         <span className="hidden sm:inline">{label}</span>
         {count !== undefined && (
           <span className="tabular relative inline-flex min-w-5 items-center justify-center rounded-full bg-ink/[0.07] px-1.5 text-[11px] font-semibold text-ink-2">
-            {live && <span className="absolute -right-0.5 -top-0.5 size-2 animate-pulse rounded-full bg-rec ring-2 ring-surface" />}
+            {live && <span className="absolute -right-0.5 -top-0.5 size-2 animate-pulse rounded-full bg-brand-500 ring-2 ring-surface" />}
             {count}
           </span>
         )}

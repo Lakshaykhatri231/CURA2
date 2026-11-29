@@ -33,7 +33,7 @@ export function NewConsultationPage() {
         <span className="mx-auto mb-5 inline-flex size-14 items-center justify-center rounded-full bg-brand text-paper shadow-[0_10px_30px_-10px_rgb(30_74_60/0.6)]">
           <Mic className="size-6" aria-hidden="true" />
         </span>
-        <h1 className="display text-[44px]">Who are you seeing?</h1>
+        <h1 className="display text-[34px]">Who are you seeing?</h1>
         <p className="mt-2 text-[15px] text-ink-2">Choose a patient so Cura can bring their history into the consultation.</p>
       </div>
 

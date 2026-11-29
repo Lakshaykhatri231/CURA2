@@ -61,7 +61,7 @@ export function HealthRecordsPage() {
               </div>
             </Popover>
           </div>
-          <h1 className="display mt-2 text-[44px]">Health record sync</h1>
+          <h1 className="display mt-2 text-[34px]">Health record sync</h1>
         </div>
         <Button onClick={runBackfill} disabled={!unsynced.length || !!backfill} variant="secondary">
           {backfill ? <Loader2 className="animate-spin" /> : <CloudUpload />}
