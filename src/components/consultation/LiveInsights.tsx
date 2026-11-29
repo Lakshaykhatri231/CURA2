@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Activity, FlaskConical, Pill, ShieldAlert, Stethoscope, CalendarClock, History } from 'lucide-react'
+import { Activity, FlaskConical, Pill, ShieldAlert, Stethoscope, CalendarClock, History, EyeOff } from 'lucide-react'
 import type { CuraDB, Patient, TranscriptSegment } from '@/types'
 import { allergyFlags, extract, formatVitals } from '@/services/clinicalEngine'
 import { patientRecords } from '@/services/store'
@@ -22,10 +22,12 @@ function Row({ icon: Icon, label, children }: { icon: typeof Activity; label: st
 export function LiveInsights({ transcript, patient, db }: { transcript: TranscriptSegment[]; patient: Patient; db: CuraDB }) {
   const x = useMemo(() => extract(transcript), [transcript])
   const vitals = formatVitals(x.vitals)
-  const planMeds = x.meds.filter((m) => m.context !== 'history' && m.context !== 'stop')
+  const planMeds = x.meds.filter((m) => m.context !== 'history' && m.context !== 'stop' && m.context !== 'avoid')
   const historyMeds = x.meds.filter((m) => m.context === 'history')
   const alerts = planMeds.flatMap((m) => allergyFlags(m.def.name, patient).filter((f) => f.level === 'alert').map((f) => ({ med: m.def.name, msg: f.message })))
   const rx = patientRecords(db, patient.id).prescriptions.filter((p) => p.status === 'approved')
+  const offTopic = transcript.filter((t) => t.kind !== 'command' && t.offTopic && !t.includeOverride).length
+  const commands = transcript.filter((t) => t.kind === 'command').length
   const empty = !x.symptoms.length && !vitals && !x.meds.length && !x.investigations.length && !x.followUp
 
   if (empty)
@@ -97,6 +99,12 @@ export function LiveInsights({ transcript, patient, db }: { transcript: Transcri
         <Row icon={CalendarClock} label="Follow-up">
           {x.followUp}
         </Row>
+      )}
+      {(offTopic > 0 || commands > 0) && (
+        <div className="flex items-center gap-2 py-2.5 text-[12px] text-muted" data-testid="left-out">
+          <EyeOff className="size-3.5 shrink-0" aria-hidden="true" />
+          Left out of the note: {[offTopic && `${offTopic} small-talk line${offTopic === 1 ? '' : 's'}`, commands && `${commands} voice command${commands === 1 ? '' : 's'}`].filter(Boolean).join(', ')}
+        </div>
       )}
     </div>
   )

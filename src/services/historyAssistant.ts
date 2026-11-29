@@ -200,7 +200,7 @@ function vitalTrend(ctx: Ctx, spec: (typeof VITAL_ALIASES)[number]): AssistantAn
 function labTrend(ctx: Ctx, testName: string): AssistantAnswer {
   const { labReports } = patientRecords(ctx.db, ctx.patient.id)
   const points = withinWindow(labReports, ctx.days)
-    .map((l) => ({ l, t: l.tests.find((t) => t.name === testName) }))
+    .map((l) => ({ l, t: l.tests.find((t) => t.name === testName && !t.qualitative) }))
     .filter((p): p is { l: LabReport; t: LabTest } => !!p.t)
     .sort((a, b) => a.l.date.localeCompare(b.l.date))
   if (!points.length) return notFound(ctx, 'lab-trend', `${testName} has not been tested in ${ctx.patient.name}'s records${ctx.days ? ' in that period' : ''}.`)
@@ -248,7 +248,7 @@ function compareReports(ctx: Ctx): AssistantAnswer {
   const worsened: string[] = []
   for (const t of latest.tests) {
     const prev = previous.tests.find((p) => p.name === t.name)
-    if (!prev) continue
+    if (!prev || t.qualitative || prev.qualitative) continue
     const delta = t.value - prev.value
     const nowFlag = flagOf(t)
     const prevFlag = flagOf(prev)

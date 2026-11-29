@@ -4,7 +4,9 @@
  */
 import type { Consultation, Prescription, TranscriptSegment } from '@/types'
 import { actions, getDB } from './store'
-import { buildPrescriptionDraft, generateClinicalNote, vitalsFromExtraction } from './clinicalEngine'
+import { buildPrescriptionDraft, extract, generateClinicalNote, isOffTopic, keyFindings, vitalsFromExtraction } from './clinicalEngine'
+import { detectCorrection, undoCorrection } from './corrections'
+import { parseVoiceCommand } from './voiceCommands'
 import { uid } from '@/utils/ids'
 
 export function startConsultation(patientId: string): string {
@@ -28,14 +30,40 @@ export function startConsultation(patientId: string): string {
   return id
 }
 
+/**
+ * Add a final line to the transcript. On the way in, Cura:
+ *  - recognises voice commands ("Cura, report kholo"),
+ *  - marks small talk so it stays out of the note,
+ *  - applies a self-correction to an earlier line ("nahi nahi, 4 din").
+ */
 export function appendTranscript(consultationId: string, seg: Omit<TranscriptSegment, 'id' | 'at'>) {
   const c = getDB().consultations.find((x) => x.id === consultationId)
-  if (!c) return
-  const next: TranscriptSegment = { ...seg, id: uid('seg'), at: new Date().toISOString() }
+  if (!c) return undefined
+  const transcript = c.transcript ?? []
+  const command = parseVoiceCommand(seg.text)
+  const next: TranscriptSegment = {
+    ...seg,
+    id: uid('seg'),
+    at: new Date().toISOString(),
+    ...(command ? { kind: 'command' as const, command: command.name } : { kind: 'speech' as const, offTopic: isOffTopic(seg.text, transcript[transcript.length - 1]) }),
+  }
+  const fix = command ? undefined : detectCorrection(transcript, next)
+  const updated = fix
+    ? transcript.map((s) => (s.id === fix.segId ? { ...s, text: fix.text, originalText: fix.originalText, corrections: [...(s.corrections ?? []), fix.correction], offTopic: false } : s))
+    : transcript
   actions.patchConsultation(consultationId, {
-    transcript: [...(c.transcript ?? []), next],
+    transcript: [...updated, { ...next, offTopic: fix ? false : next.offTopic }],
     inputMode: seg.demo ? 'demo' : c.inputMode === 'demo' ? 'demo' : 'microphone',
   })
+  return { segment: next, command, correction: fix }
+}
+
+export function undoTranscriptCorrection(consultationId: string, segId: string, correctionAt: string) {
+  const c = getDB().consultations.find((x) => x.id === consultationId)
+  const seg = c?.transcript?.find((s) => s.id === segId)
+  const corr = seg?.corrections?.find((x) => x.at === correctionAt)
+  if (!c || !seg || !corr) return
+  updateTranscriptSegment(consultationId, segId, undoCorrection(seg, corr))
 }
 
 export function updateTranscriptSegment(consultationId: string, segId: string, patch: Partial<TranscriptSegment>) {
@@ -58,7 +86,7 @@ export function generateNotes(consultationId: string) {
   const c = db.consultations.find((x) => x.id === consultationId)
   const patient = c && db.patients.find((p) => p.id === c.patientId)
   if (!c || !patient) throw new Error('Consultation not found')
-  const { note, extraction } = generateClinicalNote(patient, c.transcript ?? [], db, c.date)
+  const { note, extraction } = generateClinicalNote(patient, c.transcript ?? [], db, c.date, c.id)
   const complaint = note.sections.find((s) => s.key === 'chiefComplaint')?.content.replace(/\.$/, '') ?? ''
   actions.patchConsultation(consultationId, { note, status: 'notes-review', chiefComplaint: complaint })
   const v = vitalsFromExtraction(extraction, patient.id, c.id, c.date)
@@ -74,6 +102,9 @@ export function createPrescriptionDraft(consultationId: string): Prescription {
   if (!c?.note || !patient) throw new Error('Clinical note not found')
   const existing = c.prescriptionId ? db.prescriptions.find((p) => p.id === c.prescriptionId && p.status === 'draft') : undefined
   const rx = buildPrescriptionDraft(patient, c.id, c.note, existing?.id)
+  const reports = db.labReports.filter((r) => r.consultationId === c.id)
+  rx.findings = keyFindings(extract(c.transcript ?? []), reports)
+  rx.evidence = c.note.sections.find((s) => s.key === 'assessment')?.evidence
   actions.upsertPrescription(rx)
   const assessment = c.note.sections.find((s) => s.key === 'assessment')?.content.trim()
   const hpi = c.note.sections.find((s) => s.key === 'hpi')?.content.trim()

@@ -2,19 +2,35 @@ import { Link } from 'react-router-dom'
 import { ShieldAlert } from 'lucide-react'
 import type { CuraDB, Patient } from '@/types'
 import { patientRecords } from '@/services/store'
+import { currentTreatment, underTreatmentFor } from '@/services/visitBriefing'
 import { PatientAvatar } from '../PatientAvatar'
-import { formatShortDate } from '@/utils/dates'
+import { Highlighted } from '../Highlighted'
+import { formatShortDate, relativeDays } from '@/utils/dates'
+import { formatLabValue, isAbnormal } from '@/utils/labs'
 import { cn } from '@/utils/cn'
+
+function since(iso: string) {
+  const days = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000))
+  if (days >= 14) return `${Math.round(days / 7)} wks`
+  return `${days} d`
+}
+
+function ends(iso?: string) {
+  if (!iso) return ''
+  const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000)
+  if (days < 0) return `ended ${relativeDays(iso)}`
+  if (days === 0) return 'ends today'
+  return `${days} d left`
+}
 
 export function PatientContextPanel({ patient, db, className }: { patient: Patient; db: CuraDB; className?: string }) {
   const r = patientRecords(db, patient.id)
   const visits = r.consultations.filter((c) => c.status === 'completed').slice(0, 3)
   const bp = r.vitals.find((v) => v.systolic)
-  const longTerm = new Map<string, string>()
-  for (const rx of r.prescriptions.filter((p) => p.status === 'approved'))
-    for (const m of rx.medications) if (/(week|month|continue)/i.test(m.duration) && !longTerm.has(m.name)) longTerm.set(m.name, `${m.name} ${m.dosage}`)
+  const treatment = currentTreatment(patient, db)
+  const under = underTreatmentFor(patient, db)
   const latestLab = r.labReports[0]
-  const abnormal = latestLab?.tests.filter((t) => (t.high !== undefined && t.value > t.high) || (t.low !== undefined && t.value < t.low)) ?? []
+  const abnormal = latestLab?.tests.filter(isAbnormal) ?? []
 
   return (
     <aside className={cn('rounded-xl border border-line bg-surface', className)} aria-label="Patient context">
@@ -46,12 +62,28 @@ export function PatientContextPanel({ patient, db, className }: { patient: Patie
           <div className="eyebrow mb-1.5 !text-[10px]">Conditions</div>
           <div className="text-ink">{patient.conditions.join(', ') || <span className="text-muted">None recorded</span>}</div>
         </div>
-        {longTerm.size > 0 && (
-          <div>
-            <div className="eyebrow mb-1.5 !text-[10px]">Long-term medications</div>
-            <ul className="space-y-0.5 text-ink-2">
-              {[...longTerm.values()].map((m) => (
-                <li key={m}>{m}</li>
+        {(treatment.length > 0 || under) && (
+          <div data-testid="current-treatment">
+            <div className="eyebrow mb-1.5 !text-[10px]">Current treatment</div>
+            {under && (
+              <div className="mb-2 text-[12.5px] leading-snug text-ink-2">
+                Under treatment for <Highlighted text={under.diagnoses.join('; ')} keys={false} />
+              </div>
+            )}
+            <ul className="space-y-1.5">
+              {treatment.map((m) => (
+                <li key={m.name} className="leading-snug">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className={cn('font-medium', m.status === 'ended' ? 'text-muted' : 'text-ink')}>
+                      {m.name} <span className="font-normal text-ink-2">{m.dosage}</span>
+                    </span>
+                    <span className={cn('shrink-0 text-[11px]', m.status === 'ongoing' ? 'text-ok' : 'text-faint')}>{m.status === 'ongoing' ? (m.longTerm ? `since ${since(m.since)}` : ends(m.endsAt)) : ends(m.endsAt)}</span>
+                  </div>
+                  <div className="text-[11.5px] text-muted">
+                    {m.frequency}
+                    {m.status === 'ended' && ' · last course'}
+                  </div>
+                </li>
               ))}
             </ul>
           </div>
@@ -67,7 +99,7 @@ export function PatientContextPanel({ patient, db, className }: { patient: Patie
         {latestLab && (
           <div>
             <div className="eyebrow mb-1.5 !text-[10px]">Latest labs · {formatShortDate(latestLab.date)}</div>
-            <div className="text-ink-2">{abnormal.length ? abnormal.map((t) => `${t.name} ${t.value} ${t.unit}`).join(' · ') : 'All within range'}</div>
+            <div className="text-ink-2">{abnormal.length ? abnormal.map((t) => `${t.name} ${formatLabValue(t)}`).join(' · ') : 'All within range'}</div>
           </div>
         )}
         {visits.length > 0 && (

@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Link, RouterProvider, ScrollRestoration, Outlet } from 'react-router-dom'
 import { Compass } from 'lucide-react'
 import { ToastProvider } from '@/components/ui/toast'
@@ -5,11 +6,18 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { HomePage } from '@/pages/HomePage'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { PatientsPage } from '@/pages/PatientsPage'
-import { PatientProfilePage } from '@/pages/PatientProfilePage'
 import { NewConsultationPage } from '@/pages/NewConsultationPage'
 import { ConsultationPage } from '@/pages/ConsultationPage'
 import { PrescriptionReviewPage } from '@/pages/PrescriptionReviewPage'
 import { PrescriptionDocumentPage } from '@/pages/PrescriptionDocumentPage'
+
+// Split off the chart-heavy profile and the simulated device screens
+const PatientProfilePage = lazy(() => import('@/pages/PatientProfilePage').then((m) => ({ default: m.PatientProfilePage })))
+const HealthRecordsPage = lazy(() => import('@/pages/HealthRecordsPage').then((m) => ({ default: m.HealthRecordsPage })))
+const DisplayBoardPage = lazy(() => import('@/pages/DisplayBoardPage').then((m) => ({ default: m.DisplayBoardPage })))
+const NurseStationPage = lazy(() => import('@/pages/NurseStationPage').then((m) => ({ default: m.NurseStationPage })))
+
+const page = (node: ReactNode) => <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>{node}</Suspense>
 import { EmptyState } from '@/components/EmptyState'
 import { buttonVariants } from '@/components/ui/button'
 
@@ -44,17 +52,20 @@ const router = createBrowserRouter([
     element: <Root />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/display', element: page(<DisplayBoardPage />) },
+      { path: '/nurse', element: page(<NurseStationPage />) },
       {
         path: '/app',
         element: <AppLayout />,
         children: [
           { index: true, element: <OverviewPage /> },
           { path: 'patients', element: <PatientsPage /> },
-          { path: 'patients/:patientId', element: <PatientProfilePage /> },
+          { path: 'patients/:patientId', element: page(<PatientProfilePage />) },
           { path: 'consultations/new', element: <NewConsultationPage /> },
           { path: 'consultations/:consultationId', element: <ConsultationPage /> },
           { path: 'consultations/:consultationId/prescription', element: <PrescriptionReviewPage /> },
           { path: 'prescriptions/:prescriptionId', element: <PrescriptionDocumentPage /> },
+          { path: 'health-records', element: page(<HealthRecordsPage />) },
         ],
       },
       { path: '*', element: <NotFound /> },

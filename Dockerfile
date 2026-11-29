@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Optional hospital call-system endpoint (see .env.example); empty = on-screen display only
+ARG VITE_CALL_SYSTEM_URL=
+ENV VITE_CALL_SYSTEM_URL=$VITE_CALL_SYSTEM_URL
 RUN npm run build
 
 # ---- serve ----

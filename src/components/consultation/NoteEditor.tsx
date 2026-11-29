@@ -1,6 +1,7 @@
 import { AlertTriangle, CircleDashed, Info } from 'lucide-react'
-import type { ClinicalNote, NoteSection, NoteSectionKey } from '@/types'
+import type { ClinicalNote, Evidence, NoteSection, NoteSectionKey } from '@/types'
 import { ProvenanceBadge } from '../Provenance'
+import { EvidenceChips } from './EvidenceChips'
 import { AutoTextarea } from '../ui/field'
 import { cn } from '@/utils/cn'
 
@@ -29,7 +30,17 @@ function SectionHint({ s }: { s: NoteSection }) {
   )
 }
 
-export function NoteEditor({ note, onChange, readOnly }: { note: ClinicalNote; onChange: (key: NoteSectionKey, content: string) => void; readOnly?: boolean }) {
+export function NoteEditor({
+  note,
+  onChange,
+  readOnly,
+  onCite,
+}: {
+  note: ClinicalNote
+  onChange: (key: NoteSectionKey, content: string) => void
+  readOnly?: boolean
+  onCite?: (e: Evidence) => void
+}) {
   return (
     <div className="divide-y divide-line">
       {note.sections.map((s, i) => (
@@ -44,7 +55,7 @@ export function NoteEditor({ note, onChange, readOnly }: { note: ClinicalNote; o
             <div className="mt-1.5">
               <ProvenanceBadge provenance={s.provenance} />
             </div>
-            {s.sources && s.sources.length > 0 && (
+            {!s.evidence && s.sources && s.sources.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {s.sources.map((src) => (
                   <span key={src} className="rounded-[4px] bg-info-bg px-1 py-px font-mono text-[10.5px] text-info">
@@ -69,6 +80,10 @@ export function NoteEditor({ note, onChange, readOnly }: { note: ClinicalNote; o
               )}
             />
             <SectionHint s={s} />
+            {s.evidence && s.evidence.length > 0 && <EvidenceChips evidence={s.evidence} onCite={onCite} />}
+            {s.evidence && !s.evidence.length && s.content.trim() && s.provenance !== 'edited' && (
+              <p className="mt-2 text-[11.5px] text-faint">No citation: written by the doctor.</p>
+            )}
           </div>
         </section>
       ))}

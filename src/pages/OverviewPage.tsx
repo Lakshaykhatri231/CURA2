@@ -7,6 +7,7 @@ import { PatientAvatar } from '@/components/PatientAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/EmptyState'
+import { QueuePanel } from '@/components/queue/QueuePanel'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongToday, formatShortDate, greeting, relativeDays } from '@/utils/dates'
 import { consultationHref, STATUS_LABEL } from '@/utils/consultation'
@@ -100,6 +101,8 @@ export function OverviewPage() {
           </div>
         )}
       </div>
+
+      <QueuePanel db={db} />
 
       {/* Metrics */}
       <dl className="grid grid-cols-2 gap-y-6 rounded-xl border border-line bg-surface py-5 md:grid-cols-4">

@@ -178,3 +178,25 @@ export function matchAllDrugs(text: string) {
     .filter((f) => !found.some((o) => o !== f && o.index <= f.index && o.index + o.alias.length >= f.index + f.alias.length && o.alias.length > f.alias.length))
     .sort((a, b) => a.index - b.index)
 }
+
+/* ---------- small talk vs clinical talk ---------- */
+
+/** Words that mark a line as part of the consultation even when no symptom/drug matched. */
+export const CLINICAL_WORDS = [
+  'dard', 'pain', 'dawai', 'dawa', 'dava', 'medicine', 'tablet', 'goli', 'report', 'reports', 'test', 'tests', 'result',
+  'khana', 'neend', 'sleep', 'appetite', 'bhook', 'pressure', 'sugar', 'diabetes', 'bp', 'dose', 'injection', 'ulti',
+  'platelet', 'platelets', 'hemoglobin', 'haemoglobin', 'blood', 'khoon', 'peshab', 'urine', 'saans', 'breath', 'allergy',
+  'takleef', 'problem', 'symptom', 'symptoms', 'temperature', 'pulse', 'weight', 'wazan', 'checkup', 'check-up', 'scan',
+  'x-ray', 'xray', 'sister', 'nurse', 'admit', 'hospital', 'theek', 'better', 'improve', 'improved', 'kaisa', 'kaise',
+  'dawaai', 'treatment', 'ilaaj', 'ilaj', 'exercise', 'diet', 'parhez',
+  'दर्द', 'दवाई', 'दवा', 'रिपोर्ट', 'जांच', 'नींद', 'भूख', 'शुगर', 'बीपी', 'तकलीफ',
+]
+
+/** Everyday chit-chat. Only decides a line that has no clinical signal at all. */
+export const SMALL_TALK_WORDS = [
+  'cricket', 'match', 'ipl', 'traffic', 'jam', 'mausam', 'weather', 'baarish', 'barish', 'rain', 'garmi', 'sardi ka mausam',
+  'shaadi', 'wedding', 'movie', 'film', 'picture', 'election', 'chunav', 'chai', 'coffee', 'office', 'news', 'holiday',
+  'chutti', 'parking', 'metro', 'bus', 'auto', 'festival', 'diwali', 'holi', 'score', 'team', 'india',
+  'namaste', 'namaskar', 'hello', 'good morning', 'dhanyavaad', 'dhanyawad', 'shukriya', 'thank you', 'thanks', 'baithiye', 'aaiye',
+  'नमस्ते', 'धन्यवाद', 'शुक्रिया',
+]

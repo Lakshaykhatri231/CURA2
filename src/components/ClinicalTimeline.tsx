@@ -5,6 +5,7 @@ import type { CuraDB, TimelineEvent } from '@/types'
 import { Badge } from './ui/badge'
 import { formatDate, formatTime } from '@/utils/dates'
 import { cn } from '@/utils/cn'
+import { formatLabValue, isAbnormal } from '@/utils/labs'
 
 const KIND = {
   consultation: { Icon: Stethoscope, label: 'Consultation', dot: 'bg-brand text-paper' },
@@ -76,10 +77,10 @@ export function ClinicalTimeline({ events, db, highlightId }: { events: Timeline
                     {lab && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {lab.tests.map((t) => {
-                          const out = (t.high !== undefined && t.value > t.high) || (t.low !== undefined && t.value < t.low)
+                          const out = isAbnormal(t)
                           return (
-                            <span key={t.name} className={cn('tabular rounded-[5px] border px-1.5 py-0.5 text-[11.5px]', out ? 'border-alert-line bg-alert-bg text-alert' : 'border-line bg-paper text-ink-2')}>
-                              {t.name} <span className="font-semibold">{t.value}</span> {t.unit}
+                            <span key={t.name} className={cn('tabular rounded-[5px] border px-1.5 py-0.5 text-[11.5px]', out ? 'border-alert-line bg-alert-bg text-alert' : t.qualitative ? 'border-brand-200 bg-ok-bg text-ok' : 'border-line bg-paper text-ink-2')}>
+                              {t.name} <span className="font-semibold">{formatLabValue(t)}</span>
                             </span>
                           )
                         })}

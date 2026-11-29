@@ -1,5 +1,7 @@
 # Cura — Voice-first Clinical Intelligence Assistant
 
+> **Just bolo.** Cura handles the paperwork. *(“Bolo” is Hindi for “speak”.)*
+
 > Built for **Build for Bharat — Round 2** (Theme: **Healthcare access**)
 
 Cura is an AI-powered clinical intelligence assistant that lets doctors and nurses access, manage and document patient information through natural conversation, in Hindi, English or supported regional languages.
@@ -26,15 +28,23 @@ npm run build      # type-check + production build
 
 ## The demo journey
 
+Open two extra tabs from the sidebar's **Clinic devices · simulated** section: the **Waiting-room display** (`/display`, click *Enable sound*) and the **Nurse station** (`/nurse`).
+
 1. **Homepage**: click **Enter Cura**.
-2. **Patients**: open *Ramesh Kumar Sharma* (58 y, hypertension + diabetes, sulfa allergy).
-3. **Ask about his history**: e.g. *"Show me the patient's blood pressure trend over the last six months"* or *"Compare the last two blood reports"*. Type it, or click the mic and say it. Answers include charts, tables and the source records.
-4. **Start Consultation**: click the mic (or press Space) and speak in English, Hinglish or Hindi, or use **Play demo transcript**. Try: *"Patient ko pichle 5 din se fever hai, headache aur weakness bhi hai. Pehle paracetamol prescribe ki thi, but fever abhi bhi aa raha hai."*
-5. Watch **Clinical information** pick out symptoms, vitals, medications, tests and follow-up live.
-6. **End consultation**: Cura generates an editable eight-section clinical note. Sections are marked *From consultation*, *From records*, *Needs review* or *Missing*.
-7. **Generate prescription draft**: missing doses, frequencies and durations are flagged, never filled in. Recorded allergies are checked.
-8. **Edit Prescription**, then **Approve & Save Prescription**. This needs an explicit confirmation.
-9. The final prescription can be **printed** or downloaded as a **PDF**. **Back to Patient Profile** shows it on the clinical timeline.
+2. **Overview → Today's OPD queue**: token 21, *Ramesh Kumar Sharma*, has been called in. Click **Start consultation**.
+3. **Start with these**: questions suggested from his last visit and records (*"Did you get the CBC and dengue NS1 done? How are the platelet and WBC counts?"*), each citing its source. **Current treatment** shows what he is on and for how long.
+4. **Consult**: one mic button with a pulse that follows your voice. `Space` starts/pauses, **hold `Space`** for push-to-talk, `D`/`P` switch speaker. Or click **Play demo transcript**. In the demo:
+   - small talk (*"traffic bahut tha, match dekha"*) is tagged **Off-topic · left out of notes**;
+   - the patient says *"pichle 3 din se bukhar"*, then *"nahi nahi, galti se bola, 4 din"*, and line T4 is **auto-corrected** to ~~3 din~~ → **4 din** (with Undo);
+   - the doctor asks the sister for the report, the nurse hands it over, and **"Cura, report kholo"** opens it: low platelets in red, NS1 negative in green. **"Cura, report band karo"** closes it.
+   - You can also send a report live from the **Nurse station** tab.
+5. **End consultation** (`Ctrl/⌘ + Enter`). A **30-second countdown** to call the next patient starts (Call now / Hold / Cancel).
+6. **Clinical notes**: eight editable sections. Every fact carries **evidence chips**: `T4` jumps to the transcript line, `LAB-…` opens the report, `RX-…` the past prescription. The header shows what was left out.
+7. **Prescription review**: keywords highlighted (**red** = needs attention, **green** = sign of recovery), key findings, and the evidence behind the diagnosis. Missing details block approval and are never filled in (the demo leaves ORS frequency for you to add).
+8. **Approve & Save**: the record is saved and an **ABDM-style sync (simulated)** runs: bundle, AES-GCM encryption, SHA-256 hash, demo ABHA link, acknowledgement. See every synced record and its FHIR JSON under **Health Records**.
+9. When the countdown ends, Cura **calls token 22** with an animation, a chime and a spoken announcement (English + Hindi), and the waiting-room display updates. `N` brings the next patient at any time.
+
+Press `?` in the workspace for all keyboard shortcuts.
 
 Everything persists in `localStorage`. Use **Reset demo data** in the sidebar to start over.
 
@@ -46,7 +56,14 @@ Everything persists in `localStorage`. Use **Reset demo data** in the sidebar to
 | Speech → text | Web Speech API (`en-IN`, `hi-IN`; Hinglish via `en-IN`), with auto-restart and a real microphone level meter (Web Audio) |
 | Clinical structuring | `src/services/clinicalEngine.ts`: a deterministic, rule-based extractor with an English/Hinglish/Devanagari lexicon. It reports only what was said or what is on record and flags the rest. |
 | History Q&A | `src/services/historyAssistant.ts`: intent parsing over the selected patient's records only, returning the source record IDs it used |
-| Records | `src/services/store.ts`: a local-first store in `localStorage`, scoped by patient |
+| Records | `src/services/store.ts`: a local-first store in `localStorage`, scoped by patient; other tabs (display, nurse station) stay in sync through `storage` events |
+| Queue & calling | `src/services/queue.ts`, `src/services/callSystem.ts`: today's tokens, the 30 s auto-call, chime + speech announcement, `BroadcastChannel` to the display, optional POST to real hardware (`VITE_CALL_SYSTEM_URL`) |
+| Live corrections | `src/services/corrections.ts`: a restated value with a cue (*"nahi nahi"*, *"sorry"*, *"actually"*) patches the earlier line, keeping the original |
+| Voice commands | `src/services/voiceCommands.ts`: wake word *"Cura"* + open/close report; commands are kept for audit but never enter the note |
+| Evidence | `clinicalEngine.ts` records a citation (transcript line or record ID) for every extracted fact |
+| Visit briefing | `src/services/visitBriefing.ts`: opening questions and current treatment from the record |
+| Highlighting | `src/services/highlight.ts`: red/green/bold clinical keywords, on screen, in print and in the PDF |
+| Health record sync | `src/services/healthSync.ts`: **simulated** ABDM-style FHIR bundle, real WebCrypto encryption and hashing, local acknowledgement log |
 | PDF | `src/services/pdf.ts`: vector PDF via jsPDF |
 | Serving | Multi-stage Docker build → nginx on port 3000 with SPA fallback |
 
@@ -60,6 +77,8 @@ src/
   data/         fictional seed records, sample consultation
   types/        domain model
 ```
+
+**Simulations are labelled.** The waiting-room display, nurse station and national health-record sync are simulated in the browser. Cura is **not** connected to ABDM, NHA or any government system, and the ABHA numbers are fictional. Without `VITE_CALL_SYSTEM_URL`, no hospital hardware is contacted.
 
 **No external AI service is called in this prototype.** All structuring is local and deterministic, and is labelled as a demo engine in the UI. The services are written so that an LLM-backed implementation can replace them behind the same interfaces in a later round.
 

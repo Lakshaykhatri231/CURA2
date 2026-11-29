@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, ChevronRight, FileText, FlaskConical, HeartPulse, Mic, Pill, ShieldAlert, Stethoscope, UserX } from 'lucide-react'
 import { useDB, patientRecords, timeline } from '@/services/store'
 import { startConsultation } from '@/services/consultations'
@@ -7,6 +7,9 @@ import { PatientAvatar } from '@/components/PatientAvatar'
 import { HistoryAssistant } from '@/components/HistoryAssistant'
 import { ClinicalTimeline } from '@/components/ClinicalTimeline'
 import { TrendChart } from '@/components/TrendChart'
+import { OpeningQuestions } from '@/components/consultation/OpeningQuestions'
+import { openingQuestions } from '@/services/visitBriefing'
+import { direction, formatLabValue, isAbnormal, referenceRange } from '@/utils/labs'
 import { EmptyState } from '@/components/EmptyState'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -14,7 +17,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatDate, formatShortDate, relativeDays } from '@/utils/dates'
 import { consultationHref, STATUS_LABEL } from '@/utils/consultation'
 import { cn } from '@/utils/cn'
-import type { LabTest, VitalsRecord } from '@/types'
+import type { VitalsRecord } from '@/types'
 
 const TABS = [
   { key: 'timeline', label: 'Timeline', Icon: FileText },
@@ -25,7 +28,6 @@ const TABS = [
 ] as const
 type TabKey = (typeof TABS)[number]['key']
 
-const outOfRange = (t: LabTest) => (t.high !== undefined && t.value > t.high) || (t.low !== undefined && t.value < t.low)
 
 function VitalStat({ label, value, unit, prev, date, lowerIsBetter }: { label: string; value?: string; unit: string; prev?: number; date?: string; lowerIsBetter?: boolean }) {
   const current = value ? Number(value.split('/')[0]) : undefined
@@ -58,7 +60,16 @@ export function PatientProfilePage() {
   const [tab, setTab] = useState<TabKey>('timeline')
   const [highlight, setHighlight] = useState<string | null>(null)
 
+  const [params] = useSearchParams()
+  const focus = params.get('focus')
+  useEffect(() => {
+    if (!focus) return
+    setHighlight(focus)
+    const t = setTimeout(() => setHighlight(null), 3200)
+    return () => clearTimeout(t)
+  }, [focus])
   const records = useMemo(() => (patient ? patientRecords(db, patient.id) : undefined), [db, patient])
+  const questions = useMemo(() => (patient ? openingQuestions(patient, db) : []), [db, patient])
   const events = useMemo(() => (patient ? timeline(db, patient.id) : []), [db, patient])
 
   if (!patient || !records) {
@@ -346,7 +357,19 @@ export function PatientProfilePage() {
                         {formatDate(l.date)} · {l.lab}
                       </div>
                     </div>
-                    <span className="font-mono text-[11.5px] text-faint">{l.id}</span>
+                    <span className="flex items-center gap-2">
+                      {l.deliveredBy && (
+                        <Badge tone="info" size="sm">
+                          From {l.deliveredBy}
+                        </Badge>
+                      )}
+                      {l.demo && (
+                        <Badge tone="draft" size="sm">
+                          Sample result
+                        </Badge>
+                      )}
+                      <span className="font-mono text-[11.5px] text-faint">{l.id}</span>
+                    </span>
                   </div>
                   <table className="w-full text-[13px]">
                     <thead className="text-left text-[11.5px] text-muted">
@@ -360,13 +383,11 @@ export function PatientProfilePage() {
                       {l.tests.map((t) => (
                         <tr key={t.name}>
                           <td className="px-4 py-1.5 text-ink-2">{t.name}</td>
-                          <td className={cn('tabular px-2 py-1.5 text-right', outOfRange(t) ? 'font-semibold text-alert' : 'text-ink')}>
-                            {t.value} {t.unit}
-                            {outOfRange(t) && <span className="ml-1 text-[10.5px] uppercase">{t.high !== undefined && t.value > t.high ? 'H' : 'L'}</span>}
+                          <td className={cn('tabular px-2 py-1.5 text-right', isAbnormal(t) ? 'font-semibold text-alert' : t.qualitative ? 'font-semibold text-ok' : 'text-ink')}>
+                            {formatLabValue(t)}
+                            {isAbnormal(t) && !t.qualitative && <span className="ml-1 text-[10.5px] uppercase">{direction(t) === 'high' ? 'H' : 'L'}</span>}
                           </td>
-                          <td className="tabular px-4 py-1.5 text-right text-muted">
-                            {t.low !== undefined && t.high !== undefined ? `${t.low}–${t.high}` : t.high !== undefined ? `< ${t.high}` : t.low !== undefined ? `> ${t.low}` : '—'}
-                          </td>
+                          <td className="tabular px-4 py-1.5 text-right text-muted">{referenceRange(t)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -412,7 +433,10 @@ export function PatientProfilePage() {
           )}
         </section>
 
-        <HistoryAssistant key={patient.id} patient={patient} db={db} onSource={onSource} className="xl:sticky xl:top-6" />
+        <div className="space-y-5 xl:sticky xl:top-6">
+          {!inProgress && <OpeningQuestions questions={questions.slice(0, 3)} storageKey={`cura.asked.profile.${patient.id}`} onSource={onSource} />}
+          <HistoryAssistant key={patient.id} patient={patient} db={db} onSource={onSource} />
+        </div>
       </div>
     </div>
   )

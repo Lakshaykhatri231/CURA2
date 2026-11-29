@@ -1,6 +1,9 @@
 services:
   cura:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_CALL_SYSTEM_URL: ${VITE_CALL_SYSTEM_URL:-}
     image: cura:latest
     ports:
       - "${CURA_PORT:-3000}:3000"

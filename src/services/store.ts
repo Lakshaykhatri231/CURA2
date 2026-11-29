@@ -4,8 +4,9 @@
  * journey survives a refresh. Every read/write is scoped by patientId.
  */
 import { useSyncExternalStore } from 'react'
-import type { Consultation, CuraDB, LabReport, Patient, Prescription, TimelineEvent, VitalsRecord } from '@/types'
-import { createSeedDB, DB_VERSION } from '@/data/seed'
+import type { CallEvent, Consultation, CuraDB, LabReport, Patient, PendingCall, Prescription, QueueEntry, SyncRecord, TimelineEvent, VitalsRecord } from '@/types'
+import { createSeedDB, createTodayQueue, DB_VERSION } from '@/data/seed'
+import { isAbnormal } from '@/utils/labs'
 
 const KEY = 'cura.db'
 const listeners = new Set<() => void>()
@@ -18,7 +19,7 @@ function load(): CuraDB {
     if (raw) {
       const parsed = JSON.parse(raw) as CuraDB
       if (parsed.version === DB_VERSION) {
-        cache = parsed
+        cache = freshenQueue(parsed)
         return cache
       }
     }
@@ -28,6 +29,24 @@ function load(): CuraDB {
   cache = createSeedDB()
   persist(cache)
   return cache
+}
+
+const sameDay = (a: string, b: Date) => new Date(a).toDateString() === b.toDateString()
+
+/** The OPD queue is a "today" list: start a fresh one on a new day. */
+function freshenQueue(db: CuraDB): CuraDB {
+  const now = new Date()
+  if (db.queue?.length && sameDay(db.queue[0]!.arrivedAt, now)) return db
+  return { ...db, queue: createTodayQueue(now), pendingCall: undefined, syncLog: db.syncLog ?? [] }
+}
+
+const saveListeners = new Set<(at: number) => void>()
+/** Notified after every write to the record store (drives the "Saved" indicator). */
+export function onSave(cb: (at: number) => void) {
+  saveListeners.add(cb)
+  return () => {
+    saveListeners.delete(cb)
+  }
 }
 
 function persist(db: CuraDB) {
@@ -42,6 +61,8 @@ function commit(mutator: (db: CuraDB) => CuraDB) {
   cache = mutator(load())
   persist(cache)
   listeners.forEach((l) => l())
+  const at = Date.now()
+  saveListeners.forEach((l) => l(at))
 }
 
 function subscribe(cb: () => void) {
@@ -117,12 +138,12 @@ export function timeline(db: CuraDB, patientId: string): TimelineEvent[] {
     })
   }
   for (const l of r.labReports) {
-    const abnormal = l.tests.filter((x) => (x.high !== undefined && x.value > x.high) || (x.low !== undefined && x.value < x.low))
+    const abnormal = l.tests.filter(isAbnormal)
     events.push({
       id: `t-${l.id}`,
       date: l.date,
       kind: 'lab',
-      title: l.title,
+      title: l.deliveredBy ? `${l.title} · from ${l.deliveredBy}` : l.title,
       detail: abnormal.length ? `${abnormal.length} outside range: ${abnormal.map((a) => a.name).join(', ')}` : 'All values within range',
       refId: l.id,
     })
@@ -183,6 +204,27 @@ export const actions = {
           : c,
       ),
     }))
+  },
+  addLabReport(r: LabReport) {
+    commit((db) => ({ ...db, labReports: [r, ...db.labReports.filter((x) => x.id !== r.id)] }))
+  },
+  markReportSeen(id: string) {
+    commit((db) => ({ ...db, labReports: db.labReports.map((r) => (r.id === id ? { ...r, seen: true } : r)) }))
+  },
+  setQueue(queue: QueueEntry[]) {
+    commit((db) => ({ ...db, queue }))
+  },
+  patchQueueEntry(token: number, patch: Partial<QueueEntry>) {
+    commit((db) => ({ ...db, queue: db.queue.map((q) => (q.token === token ? { ...q, ...patch } : q)) }))
+  },
+  setPendingCall(pendingCall: PendingCall | undefined) {
+    commit((db) => ({ ...db, pendingCall }))
+  },
+  recordCall(call: CallEvent, queue: QueueEntry[]) {
+    commit((db) => ({ ...db, lastCall: call, pendingCall: undefined, queue }))
+  },
+  appendSync(r: SyncRecord) {
+    commit((db) => ({ ...db, syncLog: [r, ...db.syncLog.filter((x) => x.id !== r.id)] }))
   },
   resetDemo() {
     cache = createSeedDB()

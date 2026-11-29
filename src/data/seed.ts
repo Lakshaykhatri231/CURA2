@@ -8,6 +8,7 @@ import type {
   Consultation,
   CuraDB,
   Doctor,
+  QueueEntry,
   LabReport,
   LabTest,
   Medication,
@@ -17,7 +18,7 @@ import type {
 } from '@/types'
 import { daysAgo } from '@/utils/dates'
 
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 
 export const DEMO_DOCTOR: Doctor = {
   name: 'Dr. Kavya Menon',
@@ -37,6 +38,8 @@ interface VisitInput {
   diagnosis: string[]
   summary: string
   followUp?: string
+  /** Tests ordered at this visit */
+  investigations?: string[]
   meds?: MedInput[]
   advice?: string
   precautions?: string
@@ -134,6 +137,7 @@ const SEEDS: PatientSeed[] = [
         diagnosis: ['Essential hypertension — controlled', 'Type 2 diabetes mellitus — improving', 'Dyslipidaemia'],
         summary: 'HbA1c improved 8.1% → 7.2%. LDL 142 → 108. BP close to target. Continue current regimen.',
         followUp: 'Review in 8 weeks',
+        investigations: ['HbA1c', 'Lipid profile'],
         meds: [
           ['Amlodipine', '5 mg', '1-0-0 (Once daily)', '8 weeks', 'Morning, after breakfast'],
           ['Telmisartan', '40 mg', '1-0-0 (Once daily)', '8 weeks', 'Morning'],
@@ -144,12 +148,14 @@ const SEEDS: PatientSeed[] = [
         vitals: { systolic: 134, diastolic: 86, pulse: 76, weightKg: 79.8, fastingGlucose: 124, spo2: 98 },
       },
       {
-        day: 6,
+        day: 3,
         type: 'OPD',
         complaint: 'Fever since 1 day with body ache',
         diagnosis: ['Acute febrile illness — likely viral'],
-        summary: 'Fever 1 day with body ache, no localising symptoms. Symptomatic treatment with paracetamol. Advised to return if fever persists beyond 3 days.',
-        followUp: 'Return if fever persists beyond 3 days',
+        summary:
+          'Fever 1 day with body ache, no localising symptoms. Symptomatic treatment with paracetamol. If fever persists beyond 3 days, get CBC and dengue NS1 done and return with reports.',
+        followUp: 'Return if fever persists beyond 3 days, with CBC and dengue NS1 reports',
+        investigations: ['Complete blood count (CBC)', 'Dengue NS1 antigen'],
         meds: [['Paracetamol', '650 mg', '1-1-1 (Three times daily)', '3 days', 'After food. Only if temperature above 100°F']],
         advice: 'Oral fluids 2.5–3 L/day. Rest.',
         precautions: 'Return immediately if rash, bleeding gums, persistent vomiting or breathlessness.',
@@ -242,6 +248,7 @@ const SEEDS: PatientSeed[] = [
         diagnosis: ['Primary hypothyroidism — controlled', 'Iron-deficiency anaemia — improving'],
         summary: 'TSH 2.6, within range. Hb 11.9, ferritin 24. Energy levels better. Continue levothyroxine 75 mcg; one more month of iron.',
         followUp: 'Review in 3 months with TSH',
+        investigations: ['Thyroid profile', 'Complete blood count (CBC)'],
         meds: [
           ['Levothyroxine', '75 mcg', '1-0-0 (Once daily)', '3 months', 'Empty stomach, 30 minutes before breakfast'],
           ['Ferrous ascorbate', '100 mg', '0-1-0 (Once daily)', '1 month', 'After lunch. Not with tea or milk'],
@@ -409,7 +416,8 @@ const SEEDS: PatientSeed[] = [
         complaint: 'BP and kidney function review',
         diagnosis: ['Hypertension — controlled', 'CKD stage 2 — stable', 'Osteoarthritis — both knees'],
         summary: 'Creatinine stable at 1.3, eGFR 71. Vitamin D now 31. BP near target. Continue regimen.',
-        followUp: 'Review in 3 months',
+        followUp: 'Review in 3 months with kidney function test',
+        investigations: ['Kidney function test'],
         meds: [
           ['Telmisartan', '40 mg', '1-0-0 (Once daily)', '3 months', 'Morning'],
           ['Calcium carbonate + Vitamin D3', '500 mg / 250 IU', '0-1-0 (Once daily)', '3 months', 'After lunch'],
@@ -529,7 +537,7 @@ export function createSeedDB(now = new Date()): CuraDB {
   for (const seed of SEEDS) {
     const pid = seed.patient.id
     const firstDay = Math.max(...seed.visits.map((v) => v.day)) + 10
-    patients.push({ ...seed.patient, createdAt: daysAgo(firstDay, now) })
+    patients.push({ ...seed.patient, abha: demoAbha(pid), createdAt: daysAgo(firstDay, now) })
 
     seed.visits.forEach((visit, i) => {
       const date = daysAgo(visit.day, now, 10 + (i % 4), 15 + ((i * 13) % 40))
@@ -547,6 +555,7 @@ export function createSeedDB(now = new Date()): CuraDB {
         summary: visit.summary,
         followUp: visit.followUp,
         prescriptionId: rx?.id,
+        investigations: visit.investigations,
         origin: 'record',
         completedAt: date,
       })
@@ -577,7 +586,53 @@ export function createSeedDB(now = new Date()): CuraDB {
     })
   }
 
-  return { version: DB_VERSION, seededAt: now.toISOString(), patients, consultations, prescriptions, labReports, vitals }
+  return {
+    version: DB_VERSION,
+    seededAt: now.toISOString(),
+    patients,
+    consultations,
+    prescriptions,
+    labReports,
+    vitals,
+    queue: createTodayQueue(now),
+    lastCall: {
+      id: 'call-seed',
+      token: 21,
+      patientId: 'CUR-24017',
+      patientName: 'Ramesh Kumar Sharma',
+      room: OPD_ROOM,
+      at: new Date(now.getTime() - 2 * 60_000).toISOString(),
+    },
+    syncLog: [],
+  }
+}
+
+/** Obviously fictional ABHA-style number (leading zeros), for the simulated sync only. */
+export function demoAbha(patientId: string) {
+  const d = patientId.replace(/\D/g, '').padStart(8, '0').slice(-8)
+  return `00-0000-${d.slice(0, 4)}-${d.slice(4)}`
+}
+
+export const OPD_ROOM = 'OPD Room 3'
+
+const QUEUE_SEED: [token: number, patientId: string, reason: string, minutesAgo: number][] = [
+  [21, 'CUR-24017', 'Fever not settling — follow-up with reports', 48],
+  [22, 'CUR-24018', 'Thyroid review', 41],
+  [23, 'CUR-24019', 'Asthma review', 33],
+  [24, 'CUR-24020', 'Knee pain and BP review', 22],
+  [25, 'CUR-24021', 'Ankle follow-up', 9],
+]
+
+/** Today's OPD queue. Token 21 has just been called in. */
+export function createTodayQueue(now = new Date()): QueueEntry[] {
+  return QUEUE_SEED.map(([token, patientId, visitReason, mins], i) => ({
+    token,
+    patientId,
+    visitReason,
+    arrivedAt: new Date(now.getTime() - mins * 60_000).toISOString(),
+    status: i === 0 ? 'called' : 'waiting',
+    calledAt: i === 0 ? new Date(now.getTime() - 2 * 60_000).toISOString() : undefined,
+  }))
 }
 
 /** The patient used by the guided demo on the homepage and in demo-mode consultations. */

@@ -127,6 +127,57 @@
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
   }
+
+  /* Clinical keyword highlighting (prescription, notes, reports) */
+  mark.hl-danger,
+  mark.hl-good,
+  mark.hl-key {
+    color: inherit;
+    background: transparent;
+    border-radius: 3px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  mark.hl-danger {
+    background: var(--color-alert-bg);
+    color: var(--color-alert);
+    font-weight: 600;
+    padding: 0 2px;
+    box-shadow: inset 0 -1px 0 var(--color-alert-line);
+  }
+  mark.hl-good {
+    background: var(--color-ok-bg);
+    color: var(--color-ok);
+    font-weight: 600;
+    padding: 0 2px;
+    box-shadow: inset 0 -1px 0 var(--color-brand-200);
+  }
+  mark.hl-key {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  /* A transcript line that was just cited or corrected */
+  .flash {
+    animation: flash 1.6s var(--ease-out-quint);
+  }
+  @keyframes flash {
+    0%,
+    30% {
+      background: var(--color-warn-bg);
+      box-shadow: 0 0 0 3px var(--color-warn-line);
+    }
+    100% {
+      background: transparent;
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
+  .kbd {
+    @apply inline-flex min-w-[20px] items-center justify-center rounded-[5px] border border-line-strong bg-surface px-1.5 font-mono text-[10.5px] font-medium text-ink-2;
+    box-shadow: 0 1px 0 var(--color-line-strong);
+    height: 20px;
+  }
 }
 
 /* Print: only the prescription document */

@@ -5,11 +5,15 @@
 import { jsPDF } from 'jspdf'
 import type { Patient, Prescription } from '@/types'
 import { formatDate, formatTime } from '@/utils/dates'
+import { highlightClinical } from './highlight'
+import { SLOGAN } from '@/data/brand'
 
 const BRAND: [number, number, number] = [30, 74, 60]
 const INK: [number, number, number] = [26, 29, 27]
 const MUTED: [number, number, number] = [111, 117, 112]
 const LINE: [number, number, number] = [214, 209, 196]
+const RED: [number, number, number] = [168, 58, 37]
+const GREEN: [number, number, number] = [47, 109, 88]
 
 /** Standard PDF fonts are WinAnsi-encoded; replace glyphs they can't draw. */
 const safe = (s: string) =>
@@ -35,6 +39,30 @@ export function downloadPrescriptionPdf(rx: Prescription, patient: Patient) {
     const lines = opts.maxWidth ? doc.splitTextToSize(safe(s), opts.maxWidth) : safe(s)
     doc.text(lines, x, yy, { align: opts.align ?? 'left' })
     return Array.isArray(lines) ? lines.length : 1
+  }
+  /** Wrapped text with clinical keywords coloured (red = attention, green = reassuring, bold = key). */
+  const rich = (s: string, x: number, yy: number, size: number, maxWidth: number, prefix?: string) => {
+    doc.setFontSize(size)
+    const words: { w: string; tone?: string; bold?: boolean }[] = []
+    if (prefix) words.push({ w: prefix, bold: true })
+    for (const r of highlightClinical(safe(s))) for (const part of r.text.split(/(\s+)/)) if (part) words.push({ w: part, tone: r.tone })
+    const lh = size * 0.485
+    let cx = x
+    let line = 0
+    for (const { w, tone, bold } of words) {
+      const space = /^\s+$/.test(w)
+      doc.setFont('helvetica', tone || bold ? 'bold' : 'normal')
+      const width = doc.getTextWidth(w)
+      if (space && cx === x) continue
+      if (!space && cx > x && cx + width > x + maxWidth) {
+        line++
+        cx = x
+      }
+      doc.setTextColor(...(tone === 'danger' ? RED : tone === 'good' ? GREEN : INK))
+      doc.text(w, cx, yy + line * lh)
+      cx += width
+    }
+    return line + 1
   }
   const rule = (yy: number, color = LINE) => {
     doc.setDrawColor(...color)
@@ -81,8 +109,12 @@ export function downloadPrescriptionPdf(rx: Prescription, patient: Patient) {
     y += 6
   }
   if (rx.diagnosis) {
-    const n = text(`Diagnosis: ${rx.diagnosis}`, M, y, { size: 9.5, maxWidth: W - 2 * M })
+    const n = rich(rx.diagnosis, M, y, 9.5, W - 2 * M, 'Diagnosis: ')
     y += n * 4.6 + 2
+  }
+  if (rx.findings) {
+    const n = rich(rx.findings, M, y, 8.5, W - 2 * M, 'Key findings: ')
+    y += n * 4.2 + 2
   }
   rule(y)
   y += 9
@@ -115,7 +147,7 @@ export function downloadPrescriptionPdf(rx: Prescription, patient: Patient) {
     if (!body?.trim()) return
     ensure(18)
     text(title.toUpperCase(), M, y, { size: 7.5, bold: true, color: MUTED })
-    const n = text(body, M, y + 5, { size: 9.5, maxWidth: W - 2 * M })
+    const n = rich(body, M, y + 5, 9.5, W - 2 * M)
     y += n * 4.6 + 9
   }
   block('Investigations advised', rx.investigations)
@@ -139,7 +171,7 @@ export function downloadPrescriptionPdf(rx: Prescription, patient: Patient) {
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p)
     rule(282)
-    text('Documented with Cura. Fictional demonstration record: not valid for dispensing.', M, 287, { size: 7, color: MUTED })
+    text(`Documented with Cura (${SLOGAN}). Fictional demonstration record: not valid for dispensing. Red = needs attention, green = reassuring.`, M, 287, { size: 7, color: MUTED })
     text(`Page ${p} of ${pages}`, W - M, 287, { size: 7, color: MUTED, align: 'right' })
   }
 

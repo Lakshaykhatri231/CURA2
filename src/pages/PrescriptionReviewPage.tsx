@@ -6,6 +6,9 @@ import { actions, useDB } from '@/services/store'
 import { medicationFlags, prescriptionIssues } from '@/services/clinicalEngine'
 import { FlowStepper } from '@/components/consultation/StatusPill'
 import { FlagLine } from '@/components/Provenance'
+import { Highlighted, HighlightLegend } from '@/components/Highlighted'
+import { EvidenceChips } from '@/components/consultation/EvidenceChips'
+import { ReportViewer } from '@/components/consultation/ReportViewer'
 import { EmptyState } from '@/components/EmptyState'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -48,7 +51,11 @@ function MedRowView({ m, index }: { m: Medication; index: number }) {
         <div className="text-[14px] text-ink-2">{cell('frequency', m.frequency)}</div>
         <div className="text-[14px] text-ink-2">{cell('duration', m.duration)}</div>
       </div>
-      {m.instructions && <div className="mt-1 pl-6 text-[13px] text-muted">{m.instructions}</div>}
+      {m.instructions && (
+        <div className="mt-1 pl-6 text-[13px] text-muted">
+          <Highlighted text={m.instructions} keys={false} />
+        </div>
+      )}
       {flags.filter((f) => f.level !== 'missing').length > 0 && (
         <div className="mt-2 space-y-1 pl-6">
           {flags
@@ -134,6 +141,7 @@ export function PrescriptionReviewPage() {
   const [ackFlags, setAckFlags] = useState(false)
   const [ackApprove, setAckApprove] = useState(false)
   const [backOpen, setBackOpen] = useState(false)
+  const [reportId, setReportId] = useState<string>()
   const approvingRef = useRef(false)
 
   if (!c || !patient)
@@ -196,7 +204,13 @@ export function PrescriptionReviewPage() {
     ) : (
       <div>
         <div className="eyebrow mb-1">{label}</div>
-        {rx[k]?.trim() ? <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{rx[k]}</p> : <p className="text-[13.5px] text-faint">None</p>}
+        {rx[k]?.trim() ? (
+          <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink">
+            <Highlighted text={rx[k]!} />
+          </p>
+        ) : (
+          <p className="text-[13.5px] text-faint">None</p>
+        )}
       </div>
     )
 
@@ -249,7 +263,28 @@ export function PrescriptionReviewPage() {
               ) : (
                 <>
                   <div className="eyebrow mb-1">Diagnosis</div>
-                  {diagnosisMissing ? <FlagLine level="missing" message="No diagnosis was dictated. Cura does not infer one. Add it in Edit Prescription." /> : <p className="text-[15px] text-ink">{rx.diagnosis}</p>}
+                  {diagnosisMissing ? (
+                    <FlagLine level="missing" message="No diagnosis was dictated. Cura does not infer one. Add it in Edit Prescription." />
+                  ) : (
+                    <p className="text-[15px] text-ink" data-testid="rx-diagnosis">
+                      <Highlighted text={rx.diagnosis} />
+                    </p>
+                  )}
+                  {!diagnosisMissing && rx.evidence && rx.evidence.length > 0 && (
+                    <div className="mt-2">
+                      <div className="text-[11.5px] font-medium text-muted">Why: evidence from this consultation and today’s reports</div>
+                      <EvidenceChips
+                        compact
+                        className="!mt-1"
+                        evidence={rx.evidence}
+                        onCite={(e) =>
+                          e.kind === 'lab' && db.labReports.some((r) => r.id === e.ref)
+                            ? setReportId(e.ref)
+                            : toast({ tone: 'info', title: e.kind === 'transcript' ? `Transcript line T${e.segIndex}` : e.ref, body: `“${e.quote}”${e.note ? ` · ${e.note}` : ''}` })
+                        }
+                      />
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -297,6 +332,17 @@ export function PrescriptionReviewPage() {
 
           {/* Additional information */}
           <div className="grid gap-6 border-t border-line bg-paper/50 px-6 py-6 sm:grid-cols-2 sm:px-8">
+            {rx.findings && (
+              <div className="sm:col-span-2" data-testid="rx-findings">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <div className="eyebrow">Key findings today</div>
+                  <HighlightLegend />
+                </div>
+                <p className="text-[14px] leading-relaxed text-ink">
+                  <Highlighted text={rx.findings} keys={false} />
+                </p>
+              </div>
+            )}
             <div className="sm:col-span-2">
               <div className="eyebrow mb-1">Clinical notes</div>
               <p className="text-[14px] leading-relaxed text-ink">{complaint || 'No chief complaint recorded.'}</p>
@@ -378,6 +424,8 @@ export function PrescriptionReviewPage() {
           </p>
         </aside>
       </div>
+
+      <ReportViewer report={reportId ? db.labReports.find((r) => r.id === reportId) : undefined} db={db} onClose={() => setReportId(undefined)} />
 
       {/* Approval */}
       <Dialog

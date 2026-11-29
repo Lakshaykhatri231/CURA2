@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight, AudioLines, BookOpenCheck, CheckCircle2, Database, FileCheck2, Languages, Mic, Quote, ScrollText, ShieldCheck, Stethoscope } from 'lucide-react'
+import { ArrowRight, AudioLines, BellRing, BookOpenCheck, CheckCircle2, FileCheck2, FileSearch, Languages, Lightbulb, Mic, Quote, ScrollText, ShieldCheck, Stethoscope } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { HeroPreview } from '@/components/HeroPreview'
 import { buttonVariants } from '@/components/ui/button'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/utils/cn'
+import { SLOGAN, SLOGAN_GLOSS } from '@/data/brand'
 
 const rise = {
   initial: { opacity: 0, y: 14 },
@@ -20,29 +21,31 @@ const CAPABILITIES = [
     title: 'Listen',
     body: 'Capture natural doctor–patient conversations in English, Hindi or Hinglish, with nothing to type.',
     Icon: AudioLines,
-    detail: ['Live transcript as you speak', 'Pause, resume, switch language', 'Clear recording state, always'],
+    detail: ['Live transcript as you speak', 'Slips like “3 din… nahi, 4 din” corrected live', 'Small talk left out automatically'],
   },
   {
     n: '02',
     title: 'Understand',
     body: 'Retrieve relevant medical history and clinical context. Ask a question and get the record behind the answer.',
     Icon: BookOpenCheck,
-    detail: ['BP, sugar and lab trends', 'Past prescriptions and diagnoses', 'Every answer cites its source'],
+    detail: ['Opening questions from the last visit', '“Cura, report kholo” opens the report', 'Every answer cites its source'],
   },
   {
     n: '03',
     title: 'Document',
     body: 'Transform conversations into structured clinical records and prescription drafts, ready for your review.',
     Icon: ScrollText,
-    detail: ['Eight-section clinical note', 'Missing details flagged, never guessed', 'Final only after you approve'],
+    detail: ['Every fact linked to its transcript line', 'Red / green highlights on the prescription', 'Final only after you approve'],
   },
 ]
 
 const STEPS = [
-  { title: 'Open the patient', body: 'Their consultations, prescriptions, labs and vitals sit on one timeline.', Icon: Database },
-  { title: 'Ask about their history', body: '“How has the BP changed over six months?” Get a chart with dates and sources.', Icon: BookOpenCheck },
-  { title: 'Consult naturally', body: 'Talk to your patient. Cura transcribes and builds the note as you go.', Icon: Mic },
-  { title: 'Review and approve', body: 'Edit the note and prescription draft. Nothing is final until you sign off.', Icon: FileCheck2 },
+  { title: 'Call the next token', body: '30 seconds after a consultation ends, Cura calls the next patient on the waiting-room display. No bell, no shouting.', Icon: BellRing },
+  { title: 'Start with what matters', body: 'Questions suggested from the last visit (“Did you get the CBC done?”) and the treatment they are on.', Icon: Lightbulb },
+  { title: 'Consult naturally', body: 'Talk to your patient. Cura transcribes, leaves out small talk and corrects slips as you go.', Icon: Mic },
+  { title: 'Open reports by voice', body: 'The nurse brings a report in. Say “Cura, report kholo” and it opens, abnormal values in red.', Icon: FileSearch },
+  { title: 'Review with evidence', body: 'Every line of the note cites the transcript line or record it came from.', Icon: BookOpenCheck },
+  { title: 'Approve and sync', body: 'Nothing is final until you sign. Then it is saved to the record, ready for ABHA-linked sharing.', Icon: FileCheck2 },
 ]
 
 const SAFEGUARDS = [
@@ -51,7 +54,9 @@ const SAFEGUARDS = [
   'Missing or uncertain medication details are flagged, not filled in.',
   'History answers come only from the patient’s own records, with sources.',
   'Allergies on record are checked against every drafted medication.',
-  'Recording and processing states are always visible.',
+  'Every fact in the note links to the exact transcript line or record.',
+  'Small talk and voice commands never enter the medical record.',
+  'Simulated parts of the demo are always labelled as simulated.',
 ]
 
 export function HomePage() {
@@ -88,12 +93,15 @@ export function HomePage() {
               <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-medium text-paper">New</span>
               Voice-first clinical assistant for Indian OPDs
             </motion.div>
-            <motion.h1 {...rise} transition={{ ...rise.transition, delay: 0.05 }} className="display text-[clamp(46px,6.2vw,82px)] text-ink">
-              Less time documenting.
+            <motion.h1 {...rise} transition={{ ...rise.transition, delay: 0.05 }} className="display text-[clamp(52px,7vw,96px)] text-ink" data-testid="slogan">
+              {SLOGAN}
               <br />
-              <em className="text-brand">More time caring.</em>
+              <em className="mt-2 block text-[0.6em] leading-[1.05] text-brand">Cura handles the paperwork.</em>
             </motion.h1>
-            <motion.p {...rise} transition={{ ...rise.transition, delay: 0.12 }} className="mt-7 max-w-[520px] text-[17.5px] leading-relaxed text-ink-2">
+            <motion.p {...rise} transition={{ ...rise.transition, delay: 0.08 }} className="mt-3 text-[13px] text-muted">
+              {SLOGAN_GLOSS} Less time documenting, more time caring.
+            </motion.p>
+            <motion.p {...rise} transition={{ ...rise.transition, delay: 0.12 }} className="mt-6 max-w-[520px] text-[17.5px] leading-relaxed text-ink-2">
               Meet Cura, your AI clinical assistant that listens to consultations, understands patient history, and transforms conversations into structured clinical records.
             </motion.p>
             <motion.div {...rise} transition={{ ...rise.transition, delay: 0.18 }} className="mt-9 flex flex-wrap items-center gap-3">
@@ -164,7 +172,7 @@ export function HomePage() {
             </motion.div>
             <ol className="relative grid gap-0 sm:grid-cols-2">
               {STEPS.map((s, i) => (
-                <motion.li key={s.title} {...rise} transition={{ ...rise.transition, delay: i * 0.07 }} className={cn('border-line py-8 sm:px-8', i % 2 === 0 ? 'sm:border-r sm:pl-0' : 'sm:pr-0', i < 2 && 'border-b')}>
+                <motion.li key={s.title} {...rise} transition={{ ...rise.transition, delay: (i % 2) * 0.07 }} className={cn('border-line py-8 sm:px-8', i % 2 === 0 ? 'sm:border-r sm:pl-0' : 'sm:pr-0', i < STEPS.length - 2 && 'border-b')}>
                   <div className="mb-5 flex items-center gap-3">
                     <span className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-[13px] font-semibold text-brand-700">{i + 1}</span>
                     <s.Icon className="size-4 text-muted" aria-hidden="true" />
@@ -192,7 +200,7 @@ export function HomePage() {
               </div>
               <ol className="relative space-y-4 border-l border-line pl-5">
                 {[
-                  ['6 days ago', 'Consultation', 'Fever with body ache. Paracetamol 650 mg TDS × 3 days'],
+                  ['3 days ago', 'Consultation', 'Fever with body ache. Paracetamol 650 mg TDS × 3 days'],
                   ['6 weeks ago', 'Lab report', 'HbA1c 8.1% → 7.2% · LDL 142 → 108 mg/dL'],
                   ['3 months ago', 'Prescription', 'Atorvastatin 10 mg added at bedtime'],
                   ['6 months ago', 'Vitals', 'BP 152/96 mmHg. Amlodipine started'],
@@ -292,7 +300,10 @@ export function HomePage() {
 
       <footer className="border-t border-line bg-canvas">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-[12.5px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <Logo />
+          <div className="flex items-center gap-4">
+            <Logo />
+            <span className="display text-[20px] text-ink-2">{SLOGAN}</span>
+          </div>
           <p>Prototype · fictional demonstration data · not for clinical use</p>
         </div>
       </footer>
