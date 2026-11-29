@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { QueueCaller } from '@/components/queue/QueueCaller'
 import { SaveIndicator } from '@/components/SaveIndicator'
+import { AIStatus } from '@/components/AIStatus'
 import { SHORTCUTS, useHotkeys } from '@/hooks/useHotkeys'
 import { actions } from '@/services/store'
 import { DEMO_DOCTOR } from '@/data/seed'
@@ -78,6 +79,7 @@ export function AppLayout() {
           </div>
           <div className="mt-auto space-y-4 border-t border-line px-5 py-5">
             <SaveIndicator />
+            <AIStatus />
             <DemoBadge />
             <div>
               <div className="text-[13px] font-medium text-ink">{DEMO_DOCTOR.name}</div>

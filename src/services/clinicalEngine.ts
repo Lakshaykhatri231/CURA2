@@ -517,7 +517,7 @@ function longTermMedications(db: CuraDB, patientId: string) {
   return [...seen.values()]
 }
 
-function medLine(m: { name: string; dosage: string; frequency: string; duration: string; instructions: string }, note?: string) {
+export function medLine(m: { name: string; dosage: string; frequency: string; duration: string; instructions: string }, note?: string) {
   return `• ${[m.name, m.dosage || 'dose not stated', m.frequency || 'frequency not stated', m.duration || 'duration not stated', m.instructions]
     .filter(Boolean)
     .join(' — ')}${note ? ` (${note})` : ''}`
