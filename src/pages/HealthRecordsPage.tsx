@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { CloudUpload, FileJson, Info, Landmark, Loader2, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CloudUpload, FileJson, Landmark, Loader2, ShieldCheck } from 'lucide-react'
 import type { SyncRecord } from '@/types'
 import { useDB } from '@/services/store'
-import { SIMULATION_NOTICE, syncToNationalRecord } from '@/services/healthSync'
+import { syncToNationalRecord } from '@/services/healthSync'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/EmptyState'
-import { Popover } from '@/components/ui/popover'
 import { formatDate, formatTime } from '@/utils/dates'
 
 export function HealthRecordsPage() {
@@ -44,22 +43,6 @@ export function HealthRecordsPage() {
         <div>
           <div className="flex items-center gap-2">
             <p className="eyebrow">ABDM-style</p>
-            <Popover
-              label="About this simulation"
-              align="start"
-              className="w-[340px]"
-              trigger={({ open, toggle, id }) => (
-                <button onClick={toggle} aria-expanded={open} aria-controls={id} className="inline-flex items-center gap-1 rounded-full border border-dashed border-warn-line bg-warn-bg px-2 py-0.5 text-[11px] font-medium text-warn" data-testid="sim-notice">
-                  <TriangleAlert className="size-3" aria-hidden="true" /> Simulated
-                  <Info className="size-3 opacity-70" aria-hidden="true" />
-                </button>
-              )}
-            >
-              <div className="space-y-2 text-[12.5px] leading-relaxed text-ink-2">
-                <p>Each approved consultation and report is packed as a FHIR document, encrypted, hashed and sent to the patient’s national record through their ABHA number.</p>
-                <p className="text-warn">{SIMULATION_NOTICE} ABHA numbers here are fictional. Encryption and hashing run in your browser; nothing leaves this device.</p>
-              </div>
-            </Popover>
           </div>
           <h1 className="display mt-2 text-[34px]">Health record sync</h1>
         </div>

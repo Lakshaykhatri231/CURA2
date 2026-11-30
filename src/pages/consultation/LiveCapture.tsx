@@ -341,7 +341,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
       <AskFirst bare screens={screens} followUps={questions} storageKey={`cura.asked.${c.id}`} onSource={(ref) => window.open(`/app/patients/${patient.id}?focus=${encodeURIComponent(ref)}`, '_blank', 'noopener')} />
     ) : (
       <div className="px-5 py-2">
-        <LiveInsights transcript={transcript} patient={patient} db={db} />
+        <LiveInsights transcript={transcript} patient={patient} db={db} consultationId={c.id} />
       </div>
     )
 

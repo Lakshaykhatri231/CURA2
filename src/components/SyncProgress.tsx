@@ -37,7 +37,6 @@ export function SyncProgress({ kind, refId, abha, play }: { kind: SyncKind; refI
             <div className="text-[11.5px] text-muted">ABHA {abha ?? '—'}</div>
           </div>
         </div>
-        <span className="rounded-[5px] border border-dashed border-warn-line bg-warn-bg px-1.5 py-0.5 text-[10.5px] font-medium text-warn">Simulation</span>
       </div>
       {!done && (
       <ol className="space-y-1.5 px-5 py-3.5">

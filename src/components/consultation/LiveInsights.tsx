@@ -5,6 +5,8 @@ import type { CuraDB, Patient, TranscriptSegment } from '@/types'
 import { allergyFlags, extract, formatVitals } from '@/services/clinicalEngine'
 import { patientRecords } from '@/services/store'
 import { formatShortDate } from '@/utils/dates'
+import { direction, formatLabValue } from '@/utils/labs'
+import { cn } from '@/utils/cn'
 
 function Row({ icon: Icon, label, children }: { icon: typeof Activity; label: string; children: React.ReactNode }) {
   return (
@@ -19,7 +21,7 @@ function Row({ icon: Icon, label, children }: { icon: typeof Activity; label: st
 }
 
 /** What Cura has recognised so far, recomputed from the transcript on every line. */
-export function LiveInsights({ transcript, patient, db }: { transcript: TranscriptSegment[]; patient: Patient; db: CuraDB }) {
+export function LiveInsights({ transcript, patient, db, consultationId }: { transcript: TranscriptSegment[]; patient: Patient; db: CuraDB; consultationId?: string }) {
   const x = useMemo(() => extract(transcript), [transcript])
   const vitals = formatVitals(x.vitals)
   const planMeds = x.meds.filter((m) => m.context !== 'history' && m.context !== 'stop' && m.context !== 'avoid')
@@ -28,7 +30,9 @@ export function LiveInsights({ transcript, patient, db }: { transcript: Transcri
   const rx = patientRecords(db, patient.id).prescriptions.filter((p) => p.status === 'approved')
   const offTopic = transcript.filter((t) => t.kind !== 'command' && t.offTopic && !t.includeOverride).length
   const commands = transcript.filter((t) => t.kind === 'command').length
-  const empty = !x.symptoms.length && !vitals && !x.meds.length && !x.investigations.length && !x.followUp
+  // Reports handed over during this visit, once the doctor has opened them
+  const reports = consultationId ? db.labReports.filter((r) => r.consultationId === consultationId && r.seen) : []
+  const empty = !x.symptoms.length && !vitals && !x.meds.length && !x.investigations.length && !x.followUp && !reports.length
 
   if (empty)
     return (
@@ -59,6 +63,26 @@ export function LiveInsights({ transcript, patient, db }: { transcript: Transcri
           <span className="tabular">{vitals}</span>
         </Row>
       )}
+      {reports.map((r) => {
+        const flagged = r.tests.filter((t) => direction(t) !== 'normal')
+        const normal = r.tests.filter((t) => direction(t) === 'normal')
+        return (
+          <Row key={r.id} icon={FlaskConical} label={`From the report · ${r.title}`}>
+            {flagged.map((t) => {
+              const d = direction(t)
+              const bad = d === 'low' || d === 'high' || d === 'positive'
+              return (
+                <div key={t.name}>
+                  {t.name} <span className="tabular">{formatLabValue(t)}</span>
+                  {!t.qualitative && <span className={cn('ml-1.5 text-[11px] font-semibold uppercase tracking-[0.06em]', bad ? 'text-alert' : 'text-ok')}>{d}</span>}
+                  {t.qualitative && <span className={cn('ml-1.5 text-[11px] font-semibold uppercase tracking-[0.06em]', bad ? 'text-alert' : 'text-ok')}>{bad ? 'positive' : 'clear'}</span>}
+                </div>
+              )
+            })}
+            {normal.length > 0 && <div className="text-[12.5px] text-muted">Normal: {normal.map((t) => t.name).join(', ')}</div>}
+          </Row>
+        )
+      })}
       {historyMeds.length > 0 && (
         <Row icon={History} label="Previous treatment mentioned">
           {historyMeds.map((m) => {

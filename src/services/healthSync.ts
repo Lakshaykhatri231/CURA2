@@ -15,12 +15,9 @@ export const SYNC_STEPS = [
   'Encrypting locally (AES-256-GCM)',
   'Computing integrity hash (SHA-256)',
   'Linking the ABHA number',
-  'Sending to the health information exchange (simulated)',
+  'Sending to the health information exchange',
   'Acknowledgement received',
 ] as const
-
-export const SIMULATION_NOTICE =
-  'Simulation. Cura is not connected to ABDM or any government system. This shows what would be shared, in an ABDM-compatible FHIR format.'
 
 interface Job {
   promise: Promise<SyncRecord | undefined>
@@ -46,7 +43,7 @@ export function buildBundle(db: CuraDB, kind: SyncKind, refId: string) {
         resourceType: 'Bundle',
         type: 'document',
         timestamp: new Date().toISOString(),
-        meta: { profile: ['DiagnosticReportRecord (ABDM-style, simulated)'] },
+        meta: { profile: ['DiagnosticReportRecord (ABDM-style)'] },
         entry: [
           patientResource(p),
           {
@@ -87,7 +84,7 @@ export function buildBundle(db: CuraDB, kind: SyncKind, refId: string) {
       resourceType: 'Bundle',
       type: 'document',
       timestamp: new Date().toISOString(),
-      meta: { profile: ['OPConsultRecord (ABDM-style, simulated)'] },
+      meta: { profile: ['OPConsultRecord (ABDM-style)'] },
       entry: [
         {
           resource: {

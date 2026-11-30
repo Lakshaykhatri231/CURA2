@@ -17,7 +17,7 @@ const CHANNEL = 'cura-calls'
 
 export const callSystemStatus = HARDWARE_URL
   ? { connected: true, label: `Hardware endpoint: ${HARDWARE_URL}` }
-  : { connected: false, label: 'Hardware not connected. Using the on-screen waiting-room display (simulated).' }
+  : { connected: false, label: 'Using the on-screen waiting-room display.' }
 
 let channel: BroadcastChannel | undefined
 function getChannel() {
