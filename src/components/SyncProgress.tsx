@@ -34,7 +34,7 @@ export function SyncProgress({ kind, refId, abha, play }: { kind: SyncKind; refI
           </span>
           <div>
             <div className="text-[13.5px] font-semibold">{done ? 'Saved to the national health record' : 'Saving to the national health record…'}</div>
-            <div className="text-[11.5px] text-muted">ABDM-style sync · simulated · demo ABHA {abha ?? '—'}</div>
+            <div className="text-[11.5px] text-muted">ABHA {abha ?? '—'}</div>
           </div>
         </div>
         <span className="rounded-[5px] border border-dashed border-warn-line bg-warn-bg px-1.5 py-0.5 text-[10.5px] font-medium text-warn">Simulation</span>

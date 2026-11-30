@@ -3,12 +3,10 @@ import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowLeft, ExternalLink, Keyboard, Landmark, LayoutGrid, Mic, MonitorPlay, RotateCcw, Syringe, Users } from 'lucide-react'
 import { Logo } from '@/components/Logo'
-import { DemoBadge } from '@/components/DemoBadge'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { QueueCaller } from '@/components/queue/QueueCaller'
-import { SaveIndicator } from '@/components/SaveIndicator'
 import { AIStatus } from '@/components/AIStatus'
 import { SHORTCUTS, useHotkeys } from '@/hooks/useHotkeys'
 import { actions } from '@/services/store'
@@ -68,7 +66,7 @@ export function AppLayout() {
             ))}
           </nav>
           <div className="mt-6 px-3">
-            <div className="eyebrow mb-1.5 px-3 !text-[10px]">Clinic devices · simulated</div>
+            <div className="eyebrow mb-1.5 px-3 !text-[10px]">Clinic devices</div>
             {DEVICES.map(({ href, label, Icon }) => (
               <a key={href} href={href} target="_blank" rel="noopener" className="group flex items-center gap-3 rounded-md px-3 py-1.5 text-[13.5px] text-ink-2 hover:bg-sunken hover:text-ink">
                 <Icon className="size-4 text-muted group-hover:text-ink-2" aria-hidden="true" />
@@ -78,19 +76,14 @@ export function AppLayout() {
             ))}
           </div>
           <div className="mt-auto space-y-4 border-t border-line px-5 py-5">
-            <SaveIndicator />
             <AIStatus />
-            <DemoBadge />
-            <div>
-              <div className="text-[13px] font-medium text-ink">{DEMO_DOCTOR.name}</div>
-              <div className="text-[12px] text-muted">General Medicine · fictional</div>
-            </div>
+            <div className="text-[13px] font-medium text-ink">{DEMO_DOCTOR.name}</div>
             <div className="flex flex-col items-start gap-1">
               <button onClick={() => setKeysOpen(true)} className="inline-flex items-center gap-1.5 text-[12.5px] text-muted hover:text-ink">
                 <Keyboard className="size-3.5" /> Keyboard shortcuts <span className="kbd !h-4 !min-w-4 !text-[9.5px]">?</span>
               </button>
               <button onClick={() => setResetOpen(true)} className="inline-flex items-center gap-1.5 text-[12.5px] text-muted hover:text-ink">
-                <RotateCcw className="size-3.5" /> Reset demo data
+                <RotateCcw className="size-3.5" /> Reset data
               </button>
               <Link to="/" className="inline-flex items-center gap-1.5 text-[12.5px] text-muted hover:text-ink">
                 <ArrowLeft className="size-3.5" /> Back to website
@@ -103,10 +96,6 @@ export function AppLayout() {
         <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
             <Logo to="/app" />
-            <div className="flex items-center gap-3">
-              <SaveIndicator className="hidden sm:inline-flex" />
-              <DemoBadge label="Demo" />
-            </div>
           </div>
           <nav className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Workspace">
             {NAV.map(({ to, label, Icon, end }) => (
@@ -159,7 +148,7 @@ export function AppLayout() {
         <Dialog
           open={resetOpen}
           onClose={() => setResetOpen(false)}
-          title="Reset demo data?"
+          title="Reset data?"
           description="Everything added in this browser is removed."
           footer={
             <>
@@ -174,7 +163,7 @@ export function AppLayout() {
                     .filter((k) => k.startsWith('cura.'))
                     .forEach((k) => sessionStorage.removeItem(k))
                   setResetOpen(false)
-                  toast({ tone: 'info', title: 'Demo data restored' })
+                  toast({ tone: 'info', title: 'Data restored' })
                 }}
               >
                 Reset data

@@ -69,7 +69,7 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
     <MotionConfig reducedMotion="user" transition={MOTION_DEFAULT}>
       <div className="opdq">
         {!hideHeader && (
-          <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 lg:mb-4">
+          <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 xl:mb-4">
             <div>
               <div className="kicker mb-1">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} · {queue.room}</div>
               <h2 className="font-display text-[clamp(1.85rem,1.5rem+1vw,2.5rem)] leading-[1.08] tracking-[-0.015em]">OPD queue</h2>
@@ -84,7 +84,7 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
         )}
 
         {/* controls */}
-        <div className="mb-5 flex flex-wrap items-center gap-2 lg:mb-4">
+        <div className="mb-5 flex flex-wrap items-center gap-2 xl:mb-4">
           <button type="button" onClick={() => callNextPatient()} disabled={!next} className="btn btn-primary btn-lg">
             <ArrowRight className="size-[18px]" aria-hidden="true" />Bring next patient<span aria-hidden="true" className="kbd ml-1 hidden border-white/25 bg-white/10 text-sheet sm:inline-flex">Ctrl Shift B</span>
           </button>
@@ -95,7 +95,7 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
           <span className="mx-1 hidden h-8 w-px bg-line sm:block" aria-hidden="true" />
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13.5px] font-semibold text-ink-2 hover:bg-band/70">
             <input type="checkbox" checked={queue.demoSpeed} onChange={(e) => queueDemoSpeed(e.target.checked)} className="size-4 accent-[var(--color-pine)]" />
-            <FastForward className="size-4" aria-hidden="true" />Demo speed <span className="font-normal text-quiet">({queue.demoSpeed ? 5 : queue.delaySec} s call delay)</span>
+            <FastForward className="size-4" aria-hidden="true" />Quick call <span className="font-normal text-quiet">({queue.demoSpeed ? 5 : queue.delaySec} s call delay)</span>
           </label>
           <button type="button" aria-pressed={speaker} onClick={() => setSpeaker(!speaker)} className="btn btn-quiet min-h-11 text-[13.5px]">
             {speaker ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}Sound {speaker ? 'on' : 'off'}<span className="sr-only"> for announcements</span>
@@ -104,11 +104,11 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
         </div>
 
         <LayoutGroup>
-          <section aria-label="OPD flow" className="dark-band relative overflow-hidden rounded-[24px] bg-night p-4 text-mist sm:p-6 lg:p-5">
+          <section aria-label="OPD flow" className="dark-band relative overflow-hidden rounded-[24px] bg-night p-4 text-mist sm:p-6 xl:p-5">
             {queue.paused && <div className="mb-4 flex items-center gap-2 rounded-xl bg-voice-bright/15 px-4 py-2.5 text-[13.5px] font-semibold text-voice-bright" role="status"><Pause className="size-4" aria-hidden="true" />Queue paused. No one will be called automatically.</div>}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,230px)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,230px)]">
               {/* NEXT */}
-              <div className="order-2 lg:order-1">
+              <div className="order-2 xl:order-1">
                 <ZoneLabel n={next ? 1 : 0}>Next</ZoneLabel>
                 <ul className="min-h-[150px]">
                   <AnimatePresence mode="popLayout">
@@ -121,7 +121,7 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
               </div>
 
               {/* ROOM */}
-              <div className="order-1 lg:order-2">
+              <div className="order-1 xl:order-2">
                 <ZoneLabel n={active ? 1 : 0}>In consultation · {queue.room}</ZoneLabel>
                 <div className="min-h-[150px]">
                   <AnimatePresence mode="popLayout">
@@ -164,7 +164,7 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
               </div>
 
               {/* COMPLETED */}
-              <div className="order-4 lg:order-3">
+              <div className="order-4 xl:order-3">
                 <ZoneLabel n={done.length}>Completed</ZoneLabel>
                 <ol className="flex flex-col gap-1.5">
                   <AnimatePresence mode="popLayout">
@@ -182,13 +182,13 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
               </div>
 
               {/* WAITING PATHWAY: a dotted turmeric path curving up toward "Next" */}
-              <div className="order-3 lg:col-span-3 lg:order-4">
+              <div className="order-3 xl:col-span-3 xl:order-4">
                 <ZoneLabel n={line.length}>Waiting</ZoneLabel>
                 <div className="relative">
-                  <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-10 w-full -translate-y-1/2 lg:block" viewBox="0 0 1000 40" preserveAspectRatio="none">
+                  <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-10 w-full -translate-y-1/2 xl:block" viewBox="0 0 1000 40" preserveAspectRatio="none">
                     <path d="M1000 20 L60 20 C 30 20, 18 14, 10 0" fill="none" stroke="var(--color-voice-bright)" strokeOpacity=".35" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                   </svg>
-                  <ol className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:gap-3 lg:overflow-x-auto lg:pb-1 scrollbar-thin" aria-label="Waiting patients in order">
+                  <ol className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:flex xl:gap-3 xl:overflow-x-auto xl:pb-1 scrollbar-thin" aria-label="Waiting patients in order">
                     <AnimatePresence mode="popLayout">
                       {line.map((e, i) => <QueueCard key={e.token} e={e} p={P(e.patientId)} now={now} variant="waiting" position={i + 2} onInspect={() => setInspect(e.token)} />)}
                     </AnimatePresence>
@@ -227,7 +227,7 @@ function QueueCard({ e, p, now, variant, position, onInspect, countdown, onCallN
   const R = 22, C = 2 * Math.PI * R;
   return (
     <motion.li layoutId={`tok-${e.token}`} transition={reduce ? { duration: 0 } : TRAVEL} initial={false}
-      className={`relative list-none overflow-hidden rounded-[18px] border ${isNext ? 'border-voice-bright/60 bg-night-2 p-4 shadow-[0_20px_50px_-24px_rgb(236_189_92/0.35)]' : 'border-night-3 bg-night-2/80 p-3 lg:w-[176px] lg:shrink-0'}`}>
+      className={`relative list-none overflow-hidden rounded-[18px] border ${isNext ? 'border-voice-bright/60 bg-night-2 p-4 shadow-[0_20px_50px_-24px_rgb(236_189_92/0.35)]' : 'border-night-3 bg-night-2/80 p-3 xl:w-[176px] xl:shrink-0'}`}>
       <button type="button" onClick={onInspect} className="block w-full rounded-xl text-left">
         <motion.div layout="position" className="flex items-start justify-between gap-2">
           <div>

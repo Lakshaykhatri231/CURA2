@@ -11,14 +11,14 @@ export function QueueHardware({ compact }: { compact?: boolean }) {
   const reduce = useReducedMotion();
   const devices = [['Hall display', Monitor], ['Token speaker', Volume2], ['Queue manager', Server]] as const;
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border hair bg-sheet ${compact ? 'px-3 py-2' : 'px-4 py-2.5'}`} role="status" aria-label="OPD queue system connected, demo mode, simulated hardware">
+    <div className={`flex items-center gap-3 rounded-2xl border hair bg-sheet ${compact ? 'px-3 py-2' : 'px-4 py-2.5'}`} role="status" aria-label="OPD queue system connected">
       <div>
         <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-2"><span className="size-1.5 rounded-full bg-leaf-700" aria-hidden="true" />OPD queue system</div>
-        <div className="text-[11.5px] font-semibold text-quiet">Connected — demo mode · simulated hardware</div>
+        <div className="text-[11.5px] font-semibold text-quiet">Connected</div>
       </div>
       <div className="flex gap-1" aria-hidden="true">
         {devices.map(([label, Icon], i) => (
-          <motion.span key={label} title={`${label} (simulated)`} animate={live && !reduce ? { backgroundColor: ['#e2f0e4', '#5cc98a', '#e2f0e4'] } : { backgroundColor: '#eeebe2' }} transition={{ delay: i * 0.12, duration: 0.6 }}
+          <motion.span key={label} title={label} animate={live && !reduce ? { backgroundColor: ['#e6f1ea', '#8fd0ad', '#e6f1ea'] } : { backgroundColor: '#efece4' }} transition={{ delay: i * 0.12, duration: 0.6 }}
             className="grid size-7 place-items-center rounded-lg text-ink-2"><Icon className="size-3.5" /></motion.span>
         ))}
       </div>
@@ -54,7 +54,6 @@ export function AnnouncementBand({ className = '' }: { className?: string }) {
                   {['Hall display', 'Token speaker', 'Queue manager'].map((d, i) => (
                     <motion.span key={d} initial={{ opacity: 0.3 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 + i * 0.12 }} className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-leaf-400" aria-hidden="true" />{d}</motion.span>
                   ))}
-                  <span className="font-medium normal-case tracking-normal">· simulated</span>
                 </div>
               </div>
               <button type="button" onClick={() => set(null)} className="btn btn-quiet size-8 shrink-0 p-0 text-mist-2 hover:bg-night-3 hover:text-mist" aria-label="Dismiss announcement"><X className="size-4" /></button>

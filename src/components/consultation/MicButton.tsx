@@ -155,7 +155,7 @@ export function MicButton({
               ? 'bg-[#a8731d] shadow-[0_24px_60px_-16px_rgb(138_90_18/0.6),inset_0_2px_0_rgb(255_255_255/0.18)]'
               : 'bg-brand shadow-[0_24px_60px_-14px_rgb(30_74_60/0.6),inset_0_2px_0_rgb(255_255_255/0.16)]',
         )}
-        aria-label={live ? 'Pause listening' : demo ? 'Pause demo transcript' : state === 'paused' ? 'Resume listening' : 'Start listening'}
+        aria-label={live ? 'Pause listening' : demo ? 'Pause the sample' : state === 'paused' ? 'Resume listening' : 'Start listening'}
         aria-pressed={live}
         data-testid="mic-button"
       >

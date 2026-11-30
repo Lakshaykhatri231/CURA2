@@ -4,17 +4,18 @@ import { cn } from '@/utils/cn'
 
 /**
  * Which AI providers the server has keys for, and a switch to fall back to
- * the local engine (handy to compare, or if a quota runs out mid-demo).
+ * the local engine. Hidden when no provider is configured.
  */
 export function AIStatus({ className }: { className?: string }) {
   const { status, enabled } = useAI()
   const any = status.sarvam || status.gemini
+  if (!any) return null
   const dot = (on: boolean) => <span className={cn('inline-block size-1.5 rounded-full', on ? 'bg-ok' : 'bg-line-strong')} aria-hidden="true" />
   return (
     <div className={cn('text-[12px]', className)} data-testid="ai-status">
       <div className="flex items-center gap-1.5 font-medium text-ink-2">
-        <Sparkles className="size-3.5 text-brand-600" aria-hidden="true" /> AI engines
-        {any && (
+        <Sparkles className="size-3.5 text-brand-600" aria-hidden="true" /> AI
+        {(
           <button
             type="button"
             role="switch"
@@ -27,7 +28,7 @@ export function AIStatus({ className }: { className?: string }) {
           </button>
         )}
       </div>
-      {any ? (
+      {(
         <ul className={cn('mt-1 space-y-0.5 text-muted', !enabled && 'opacity-60')}>
           <li className="flex items-center gap-1.5" title={status.models.stt ?? undefined}>
             {dot(enabled && status.sarvam)} Sarvam · speech {status.sarvam ? '' : '(no key)'}
@@ -37,8 +38,6 @@ export function AIStatus({ className }: { className?: string }) {
           </li>
           {!enabled && <li>Off: using the local engine</li>}
         </ul>
-      ) : (
-        <p className="mt-1 text-muted">{status.reachable ? 'No API keys set: local engine' : 'Local engine (AI proxy not running)'}</p>
       )}
     </div>
   )

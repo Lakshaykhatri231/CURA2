@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Volume2, VolumeX } from 'lucide-react'
 import { useDB } from '@/services/store'
 import { nextWaiting } from '@/services/queue'
-import { announceDisplayPresence, callSystemStatus, playChime, speakCall } from '@/services/callSystem'
+import { announceDisplayPresence, playChime, speakCall } from '@/services/callSystem'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { LogoMark } from '@/components/Logo'
 import { SLOGAN } from '@/data/brand'
@@ -63,7 +63,7 @@ export function DisplayBoardPage() {
           <LogoMark className="size-9 text-brand-100" />
           <div>
             <div className="text-[20px] font-semibold tracking-[-0.01em]">Cura · OPD waiting room</div>
-            <div className="text-[13px] text-brand-200/80">{OPD_ROOM} · Dr. Kavya Menon (fictional)</div>
+            <div className="text-[13px] text-brand-200/80">{OPD_ROOM} · Dr. Kavya Menon</div>
           </div>
         </div>
         <div className="flex items-center gap-5">
@@ -142,8 +142,7 @@ export function DisplayBoardPage() {
         </section>
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-10 py-4 text-[13px] text-brand-200/80">
-        <span>Simulated waiting-room display · {callSystemStatus.connected ? callSystemStatus.label : 'No hospital hardware connected'} · fictional demo data</span>
+      <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-white/10 px-10 py-4 text-[13px] text-brand-200/80">
         <span className="display text-[22px] text-white">{SLOGAN}</span>
       </footer>
     </div>

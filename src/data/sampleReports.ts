@@ -23,4 +23,4 @@ export const SAMPLE_RESULTS: Record<string, LabTest[]> = {
   'Kidney function test': [t('Serum creatinine', 1.2, 'mg/dL', 0.6, 1.2), t('Blood urea', 34, 'mg/dL', 15, 40)],
 }
 
-export const SAMPLE_NURSE = 'Sister Meena (demo)'
+export const SAMPLE_NURSE = 'Sister Meena'

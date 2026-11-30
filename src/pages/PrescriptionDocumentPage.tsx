@@ -108,7 +108,7 @@ export function PrescriptionDocumentPage() {
         date={approvedAt}
         status="approved"
         animateStamp={justApproved}
-        footnote={viaCura && <p className="mt-6 text-[11.5px] text-muted">Documented with Cura from a {consult?.inputMode === 'demo' ? 'demo transcript' : 'voice consultation'}.</p>}
+        footnote={viaCura && <p className="mt-6 text-[11.5px] text-muted">Documented with Cura from a {consult?.inputMode === 'demo' ? 'sample transcript' : 'voice consultation'}.</p>}
       />
       <HighlightLegend className="no-print mt-5 justify-center" />
 

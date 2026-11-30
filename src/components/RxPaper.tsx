@@ -140,7 +140,7 @@ export function RxPaper({
           </div>
         </footer>
         <div className="border-t border-dashed border-line bg-[#f7f3e8] px-8 py-2 text-center text-[10.5px] text-muted sm:px-12">
-          Fictional demonstration record from the Cura prototype · not valid for dispensing
+          Sample record · not valid for dispensing
         </div>
 
       </article>

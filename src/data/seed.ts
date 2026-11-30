@@ -23,8 +23,8 @@ export const DB_VERSION = 4
 export const DEMO_DOCTOR: Doctor = {
   name: 'Dr. Kavya Menon',
   qualification: 'MBBS, MD (General Medicine)',
-  registration: 'Reg. No. DEMO-00000 (fictional)',
-  clinic: 'Cura Demonstration Clinic',
+  registration: 'Reg. No. SAMPLE-00000',
+  clinic: 'Cura Clinic',
   address: '2nd Floor, 14 Residency Road, Bengaluru 560025',
   phone: '+91 80 0000 0000',
 }
@@ -171,7 +171,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 174,
         title: 'Blood panel — HbA1c, lipids, renal',
-        lab: 'Demo Diagnostics, Lucknow',
+        lab: 'City Diagnostics, Lucknow',
         tests: [
           t('HbA1c', 8.1, '%', 4, 5.6),
           t('Fasting glucose', 152, 'mg/dL', 70, 100),
@@ -186,7 +186,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 44,
         title: 'Blood panel — HbA1c, lipids, renal',
-        lab: 'Demo Diagnostics, Lucknow',
+        lab: 'City Diagnostics, Lucknow',
         tests: [
           t('HbA1c', 7.2, '%', 4, 5.6),
           t('Fasting glucose', 124, 'mg/dL', 70, 100),
@@ -260,7 +260,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 162,
         title: 'Thyroid profile and CBC',
-        lab: 'Demo Diagnostics, Bengaluru',
+        lab: 'City Diagnostics, Bengaluru',
         tests: [
           t('TSH', 9.8, 'µIU/mL', 0.4, 4.5),
           t('Free T4', 0.7, 'ng/dL', 0.8, 1.8),
@@ -272,7 +272,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 100,
         title: 'Thyroid profile and CBC',
-        lab: 'Demo Diagnostics, Bengaluru',
+        lab: 'City Diagnostics, Bengaluru',
         tests: [
           t('TSH', 5.1, 'µIU/mL', 0.4, 4.5),
           t('Free T4', 0.9, 'ng/dL', 0.8, 1.8),
@@ -284,7 +284,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 32,
         title: 'Thyroid profile and CBC',
-        lab: 'Demo Diagnostics, Bengaluru',
+        lab: 'City Diagnostics, Bengaluru',
         tests: [
           t('TSH', 2.6, 'µIU/mL', 0.4, 4.5),
           t('Free T4', 1.2, 'ng/dL', 0.8, 1.8),
@@ -356,7 +356,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 138,
         title: 'Complete blood count',
-        lab: 'Demo Diagnostics, Hyderabad',
+        lab: 'City Diagnostics, Hyderabad',
         tests: [
           t('Haemoglobin', 14.6, 'g/dL', 13, 17),
           t('Total WBC', 8.2, '×10³/µL', 4, 11),
@@ -429,7 +429,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 176,
         title: 'Renal function and vitamin D',
-        lab: 'Demo Diagnostics, Jaipur',
+        lab: 'City Diagnostics, Jaipur',
         tests: [
           t('Serum creatinine', 1.3, 'mg/dL', 0.5, 1.1),
           t('eGFR', 72, 'mL/min/1.73m²', 90),
@@ -441,7 +441,7 @@ const SEEDS: PatientSeed[] = [
       {
         day: 52,
         title: 'Renal function and vitamin D',
-        lab: 'Demo Diagnostics, Jaipur',
+        lab: 'City Diagnostics, Jaipur',
         tests: [
           t('Serum creatinine', 1.3, 'mg/dL', 0.5, 1.1),
           t('eGFR', 71, 'mL/min/1.73m²', 90),

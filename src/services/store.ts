@@ -19,7 +19,7 @@ function load(): CuraDB {
     if (raw) {
       const parsed = JSON.parse(raw) as CuraDB
       if (parsed.version === DB_VERSION) {
-        cache = freshenQueue(parsed)
+        cache = freshenQueue(scrubLabels(parsed))
         return cache
       }
     }
@@ -29,6 +29,19 @@ function load(): CuraDB {
   cache = createSeedDB()
   persist(cache)
   return cache
+}
+
+/** Records saved before the "demo" wording was dropped: rename it in place. */
+function scrubLabels(db: CuraDB): CuraDB {
+  if (!/Demo Diagnostics|\(demo\)/.test(JSON.stringify(db.labReports))) return db
+  return {
+    ...db,
+    labReports: db.labReports.map((r) => ({
+      ...r,
+      lab: r.lab?.replace('Demo Diagnostics', 'City Diagnostics'),
+      deliveredBy: r.deliveredBy?.replace(' (demo)', ''),
+    })),
+  }
 }
 
 const sameDay = (a: string, b: Date) => new Date(a).toDateString() === b.toDateString()

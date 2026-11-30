@@ -47,7 +47,7 @@ export function PatientsPage() {
         <div>
           <h1 className="display text-[34px]">Patients</h1>
           <p className="mt-1 text-[13.5px] text-muted">
-            {db.patients.length} records · fictional demonstration data
+            {db.patients.length} records
           </p>
         </div>
         <Button onClick={() => setAdding(true)} variant="secondary">

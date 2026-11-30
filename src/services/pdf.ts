@@ -171,7 +171,7 @@ export function downloadPrescriptionPdf(rx: Prescription, patient: Patient) {
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p)
     rule(282)
-    text(`Documented with Cura (${SLOGAN}). Fictional demonstration record: not valid for dispensing. Red = needs attention, green = reassuring.`, M, 287, { size: 7, color: MUTED })
+    text(`Documented with Cura (${SLOGAN}). Sample record: not valid for dispensing. Red = needs attention, green = reassuring.`, M, 287, { size: 7, color: MUTED })
     text(`Page ${p} of ${pages}`, W - M, 287, { size: 7, color: MUTED, align: 'right' })
   }
 

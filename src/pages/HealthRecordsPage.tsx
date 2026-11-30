@@ -93,7 +93,7 @@ export function HealthRecordsPage() {
             <thead className="border-b border-line bg-paper text-left text-[11.5px] uppercase tracking-[0.06em] text-muted">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Synced</th>
-                <th className="px-4 py-2.5 font-semibold">Patient · demo ABHA</th>
+                <th className="px-4 py-2.5 font-semibold">Patient · ABHA</th>
                 <th className="px-4 py-2.5 font-semibold">Record</th>
                 <th className="px-4 py-2.5 font-semibold">Status</th>
                 <th className="px-4 py-2.5" />

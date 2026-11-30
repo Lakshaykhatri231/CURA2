@@ -6,7 +6,7 @@ export type CapturePhase = 'ready' | 'listening' | 'paused' | 'processing' | 'ge
 const MAP: Record<CapturePhase, { label: string; cls: string; Icon: typeof Pause; spin?: boolean; pulse?: boolean }> = {
   ready: { label: 'Ready', cls: 'bg-sunken text-ink-2', Icon: CircleDot },
   listening: { label: 'Listening', cls: 'bg-alert-bg text-rec', Icon: CircleDot, pulse: true },
-  demo: { label: 'Playing demo transcript', cls: 'bg-warn-bg text-warn border border-dashed border-warn-line', Icon: FlaskConical },
+  demo: { label: 'Playing the sample', cls: 'bg-warn-bg text-warn border border-dashed border-warn-line', Icon: FlaskConical },
   paused: { label: 'Paused', cls: 'bg-warn-bg text-warn', Icon: Pause },
   processing: { label: 'Processing', cls: 'bg-info-bg text-info', Icon: Loader2, spin: true },
   generating: { label: 'Generating clinical notes', cls: 'bg-brand-50 text-brand-700', Icon: Sparkles, pulse: true },

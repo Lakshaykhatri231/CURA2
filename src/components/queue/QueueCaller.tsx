@@ -56,7 +56,7 @@ export function QueueCaller({ children }: { children: ReactNode }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="no-print fixed inset-x-0 bottom-5 z-40 mx-auto w-[min(520px,calc(100%-2rem))] overflow-hidden rounded-2xl bg-[#0c1714] text-[#ece9e0] shadow-[0_24px_60px_-18px_rgb(0_0_0/0.6)] ring-1 ring-white/10 lg:translate-x-[116px]"
+            className="no-print fixed inset-x-0 bottom-5 z-40 mx-auto w-[min(520px,calc(100%-2rem))] overflow-hidden rounded-2xl bg-brand-950 text-[#f3f1ea] shadow-[0_24px_60px_-18px_rgb(0_0_0/0.6)] ring-1 ring-white/10 lg:translate-x-[116px]"
             role="status"
             data-testid="next-countdown"
           >
@@ -68,7 +68,7 @@ export function QueueCaller({ children }: { children: ReactNode }) {
                     cx="24"
                     cy="24"
                     r="21"
-                    className="fill-none stroke-[#ecbd5c] transition-[stroke-dashoffset] duration-300 ease-linear"
+                    className="fill-none stroke-[#e6c88c] transition-[stroke-dashoffset] duration-300 ease-linear"
                     strokeWidth="3.5"
                     strokeLinecap="round"
                     strokeDasharray={2 * Math.PI * 21}
@@ -78,24 +78,24 @@ export function QueueCaller({ children }: { children: ReactNode }) {
                 <span className="tabular absolute inset-0 flex items-center justify-center font-mono text-[15px] font-semibold">{Math.ceil(remaining / 1000)}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#ecbd5c]">{paused ? 'Queue paused' : 'Calling next'}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#e6c88c]">{paused ? 'Queue paused' : 'Calling next'}</div>
                 <div className="mt-0.5 truncate text-[14.5px] font-medium">
                   <span className="font-mono">{String(next.token).padStart(3, '0')}</span> · {nextPatient?.name}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                <button onClick={fire} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#ece9e0] px-3 text-[13px] font-semibold text-[#0c1714] transition-colors hover:bg-white">
+                <button onClick={fire} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f3f1ea] px-3 text-[13px] font-semibold text-brand-950 transition-colors hover:bg-white">
                   <BellRing className="size-3.5" /> Call now
                 </button>
                 <button
                   onClick={paused ? resumeQueue : pauseQueue}
-                  className="inline-flex size-9 items-center justify-center rounded-lg text-[#aab5af] transition-colors hover:bg-white/10 hover:text-white"
+                  className="inline-flex size-9 items-center justify-center rounded-lg text-[#a9beb3] transition-colors hover:bg-white/10 hover:text-white"
                   aria-label={paused ? 'Resume queue' : 'Pause queue'}
                   title={paused ? 'Resume' : 'Pause'}
                 >
                   {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
                 </button>
-                <button onClick={cancelNextCall} className="inline-flex size-9 items-center justify-center rounded-lg text-[#aab5af] transition-colors hover:bg-white/10 hover:text-white" aria-label="Cancel the automatic call" title="Cancel">
+                <button onClick={cancelNextCall} className="inline-flex size-9 items-center justify-center rounded-lg text-[#a9beb3] transition-colors hover:bg-white/10 hover:text-white" aria-label="Cancel the automatic call" title="Cancel">
                   <X className="size-4" />
                 </button>
               </div>

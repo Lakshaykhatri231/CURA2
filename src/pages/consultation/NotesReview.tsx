@@ -154,7 +154,7 @@ export function NotesReview({ c, patient, db, readOnly = false }: { c: Consultat
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={readOnly ? 'outline' : 'draft'}>{readOnly ? (c.status === 'completed' ? 'Signed off' : 'Locked for prescription') : 'Draft'}</Badge>
                 <span className="text-[12.5px] text-muted">
-                  Generated {formatTime(note.generatedAt)} from {transcript.length} lines{c.inputMode === 'demo' ? ' (demo text)' : ''}
+                  Generated {formatTime(note.generatedAt)} from {transcript.length} lines{c.inputMode === 'demo' ? ' (sample text)' : ''}
                 </span>
                 {note.engine === 'gemini' ? (
                   <Badge tone="brand" size="sm">

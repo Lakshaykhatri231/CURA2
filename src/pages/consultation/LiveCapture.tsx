@@ -344,7 +344,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
             <div className="flex shrink-0 items-center gap-1.5">
               {hasDemoLines && (
                 <span className="hidden items-center gap-1 rounded-full border border-dashed border-warn-line bg-warn-bg px-2.5 py-1 text-[11.5px] font-medium text-warn sm:inline-flex" title="Lines typed from a sample consultation. No audio was recorded.">
-                  <FlaskConical className="size-3" /> Demo text
+                  <FlaskConical className="size-3" /> Sample text
                 </span>
               )}
               <Popover
@@ -387,7 +387,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                     </div>
                     <div className="rounded-lg border border-dashed border-warn-line bg-warn-bg/60 p-3">
                       <div className="flex items-center gap-1.5 text-[13px] font-medium text-warn">
-                        <FlaskConical className="size-3.5" /> Demo mode
+                        <FlaskConical className="size-3.5" /> Sample consultation
                       </div>
                       <Button
                         size="sm"
@@ -503,10 +503,9 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
 
                     <div className={cn('flex flex-col items-center gap-3', isWide || !docked ? '-mt-16' : 'mt-1')}>
                       {phase !== 'demo' && <SpeakerToggle speaker={speaker} onChange={setSpeaker} />}
-                      {phase !== 'demo' && (
+                      {phase !== 'demo' && (ai.sarvam || ai.gemini) && (
                         <p className="text-[11.5px] text-muted" data-testid="stt-engine">
-                          {ai.sarvam ? 'Speech to text: Sarvam AI (audio is sent to Sarvam)' : 'Speech to text: this browser'}
-                          {ai.gemini ? ' · Notes: Gemini, checked against the transcript' : ''}
+                          {[ai.sarvam && 'Audio is sent to Sarvam AI', ai.gemini && 'Notes by Gemini'].filter(Boolean).join(' · ')}
                         </p>
                       )}
                       {!docked && demoLeft && (
@@ -645,7 +644,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
 /* ---------- small parts ---------- */
 
 function StatusClock({ phase, elapsed }: { phase: CapturePhase; elapsed: number }) {
-  const label = { ready: 'Ready', listening: 'Recording', paused: 'Paused', demo: 'Demo', processing: 'Finishing', generating: 'Writing notes', review: 'Review', completed: 'Done' }[phase]
+  const label = { ready: 'Ready', listening: 'Recording', paused: 'Paused', demo: 'Sample', processing: 'Finishing', generating: 'Writing notes', review: 'Review', completed: 'Done' }[phase]
   const live = phase === 'listening'
   return (
     <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2.5 rounded-full border border-line/80 bg-surface/70 py-1.5 pl-3 pr-3.5 backdrop-blur lg:flex" role="status" aria-live="polite">

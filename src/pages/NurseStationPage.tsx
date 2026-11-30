@@ -9,8 +9,6 @@ import { INVESTIGATIONS } from '@/services/lexicon'
 import { deliverReport, pendingTests, reportTitle, sampleResultsFor } from '@/services/reports'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Logo } from '@/components/Logo'
-import { DemoBadge } from '@/components/DemoBadge'
-import { Popover } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Label } from '@/components/ui/field'
@@ -66,18 +64,6 @@ export function NurseStationPage() {
             <span className="h-5 w-px bg-line" />
             <span className="text-[15px] font-semibold">Nurse station</span>
           </div>
-          <Popover
-            label="About this device"
-            align="end"
-            className="w-[300px]"
-            trigger={({ open, toggle, id }) => (
-              <button onClick={toggle} aria-expanded={open} aria-controls={id} className="rounded-full">
-                <DemoBadge label="Simulated device" />
-              </button>
-            )}
-          >
-            <p className="text-[12.5px] leading-relaxed text-ink-2">Open this in a second tab or window on the same computer. Reports reach the doctor’s tab instantly. The prototype has no server, so other devices can’t connect yet.</p>
-          </Popover>
         </div>
       </header>
 
@@ -222,7 +208,7 @@ export function NurseStationPage() {
                     <Button size="lg" onClick={send} data-testid="nurse-send">
                       <Send /> Send {reportTitle(tests)} to the doctor
                     </Button>
-                    <span className="text-[12px] text-muted">{edited ? 'Values entered at the nurse station.' : 'Sample values: marked as demo on the doctor’s screen.'}</span>
+                    <span className="text-[12px] text-muted">{edited ? 'Values entered at the nurse station.' : 'Sample values: marked as sample on the doctor’s screen.'}</span>
                   </div>
                 </div>
               )}

@@ -14,7 +14,7 @@ export const SYNC_STEPS = [
   'Validating the record bundle',
   'Encrypting locally (AES-256-GCM)',
   'Computing integrity hash (SHA-256)',
-  'Linking the demo ABHA number',
+  'Linking the ABHA number',
   'Sending to the health information exchange (simulated)',
   'Acknowledgement received',
 ] as const
@@ -58,7 +58,7 @@ export function buildBundle(db: CuraDB, kind: SyncKind, refId: string) {
               subject: { reference: `Patient/${p.id}` },
               issued: r.date,
               performer: [{ display: r.lab }],
-              ...(r.demo ? { note: [{ text: 'Sample result (demo)' }] } : {}),
+              ...(r.demo ? { note: [{ text: 'Sample result' }] } : {}),
             },
           },
           ...r.tests.map((t, i) => ({
@@ -144,7 +144,7 @@ function patientResource(p: CuraDB['patients'][number]) {
     resource: {
       resourceType: 'Patient',
       id: p.id,
-      identifier: [{ system: 'demo-abha (fictional, simulated)', value: p.abha ?? 'not linked' }],
+      identifier: [{ system: 'abha (sample)', value: p.abha ?? 'not linked' }],
       name: [{ text: p.name }],
       gender: p.gender.toLowerCase(),
     },
