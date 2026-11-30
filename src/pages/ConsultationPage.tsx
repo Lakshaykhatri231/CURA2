@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { buttonVariants } from '@/components/ui/button'
 import { LiveCapture } from './consultation/LiveCapture'
 import { NotesReview } from './consultation/NotesReview'
+import { PastVisitNote } from './consultation/PastVisitNote'
 
 /** `notes`: the clinical note on its own, also after the prescription is drafted or approved */
 export function ConsultationPage({ notes = false }: { notes?: boolean }) {
@@ -29,6 +30,7 @@ export function ConsultationPage({ notes = false }: { notes?: boolean }) {
       />
     )
   if (notes && c.note) return <NotesReview c={c} patient={patient} db={db} readOnly={c.status !== 'notes-review'} />
+  if (notes && c.status === 'completed') return <PastVisitNote c={c} patient={patient} db={db} />
   if (c.status === 'rx-review') return <Navigate to={`/app/consultations/${c.id}/prescription`} replace />
   if (c.status === 'completed') return <Navigate to={c.prescriptionId ? `/app/prescriptions/${c.prescriptionId}` : `/app/patients/${patient.id}`} replace />
   if (c.status === 'notes-review' && c.note) return <NotesReview c={c} patient={patient} db={db} />

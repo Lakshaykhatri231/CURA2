@@ -67,7 +67,8 @@ export function MicButton({
   const active = live || demo
   const s = SIZES[size]
   const fake = useDemoVoice(demo)
-  const bands = live ? (levels ?? []) : demo ? fake : []
+  // The voiced sample passes its own levels; the typed sample uses a speech-like wave
+  const bands = live ? (levels ?? []) : demo ? (levels ?? fake) : []
   const loud = active ? Math.max(live ? level : 0, bands.length ? bands.reduce((a, b) => a + b, 0) / bands.length * 1.8 : 0) : 0
   const voice = Math.min(1, loud)
   const circle = { width: s.btn, height: s.btn }
@@ -155,7 +156,7 @@ export function MicButton({
               ? 'bg-[#a8731d] shadow-[0_24px_60px_-16px_rgb(138_90_18/0.6),inset_0_2px_0_rgb(255_255_255/0.18)]'
               : 'bg-brand shadow-[0_24px_60px_-14px_rgb(30_74_60/0.6),inset_0_2px_0_rgb(255_255_255/0.16)]',
         )}
-        aria-label={live ? 'Pause listening' : demo ? 'Pause the sample' : state === 'paused' ? 'Resume listening' : 'Start listening'}
+        aria-label={live ? 'Pause listening' : demo ? 'Pause conversation' : state === 'paused' ? 'Resume listening' : 'Start listening'}
         aria-pressed={live}
         data-testid="mic-button"
       >

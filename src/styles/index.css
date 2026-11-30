@@ -440,32 +440,39 @@ body:has([data-testid='live-stage']) [data-testid='next-countdown'] {
 /* ---------- Evidence: a fact in the note, traced to its source ---------- */
 .ev-mark {
   display: inline;
-  padding: 0 2px;
-  margin: 0 -1px;
-  border-radius: 4px;
+  padding: 1px 5px;
+  margin: 0 1px;
+  border-radius: 6px;
   font: inherit;
   color: inherit;
   text-align: inherit;
   cursor: pointer;
-  background: linear-gradient(to top, rgb(63 133 105 / 0.2) 0 38%, transparent 38%);
-  box-shadow: inset 0 -1.5px 0 rgb(47 109 88 / 0.55);
+  /* a tinted box around the fact; it wraps cleanly across lines */
+  background: rgb(63 133 105 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(47 109 88 / 0.32);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   transition:
     background-color 0.2s,
     box-shadow 0.2s;
 }
 .ev-mark:hover,
 .ev-mark--on {
-  background: rgb(63 133 105 / 0.18);
-  box-shadow: inset 0 -2px 0 var(--color-brand-600);
+  background: rgb(63 133 105 / 0.22);
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-brand-600),
+    0 0 0 3px rgb(63 133 105 / 0.12);
 }
 .ev-mark--danger {
-  background: linear-gradient(to top, rgb(168 58 37 / 0.16) 0 38%, transparent 38%);
-  box-shadow: inset 0 -1.5px 0 rgb(168 58 37 / 0.55);
+  background: rgb(168 58 37 / 0.09);
+  box-shadow: inset 0 0 0 1px rgb(168 58 37 / 0.35);
 }
 .ev-mark--danger:hover,
 .ev-mark--danger.ev-mark--on {
-  background: rgb(168 58 37 / 0.12);
-  box-shadow: inset 0 -2px 0 var(--color-alert);
+  background: rgb(168 58 37 / 0.16);
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-alert),
+    0 0 0 3px rgb(168 58 37 / 0.1);
 }
 .ev-ref {
   margin-left: 2px;

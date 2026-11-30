@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, CheckCircle2, Download, FileText, FileWarning, Printer } from 'lucide-react'
+import { ArrowLeft, BellRing, CheckCircle2, Download, FileText, FileWarning, Printer } from 'lucide-react'
 import { useDB } from '@/services/store'
 import { RxSheet } from '@/components/RxPaper'
 import { FlowStepper } from '@/components/consultation/StatusPill'
@@ -10,6 +10,9 @@ import { useToast } from '@/components/ui/toast'
 import { HighlightLegend } from '@/components/Highlighted'
 import { SyncProgress } from '@/components/SyncProgress'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { hasNotes } from '@/utils/consultation'
+import { nextWaiting } from '@/services/queue'
+import { callNextPatient } from '@/components/opd-queue'
 
 export function PrescriptionDocumentPage() {
   const { prescriptionId = '' } = useParams()
@@ -53,6 +56,24 @@ export function PrescriptionDocumentPage() {
   const justApproved = params.get('approved') === '1'
   const approvedAt = rx.approvedAt ?? rx.date
   const viaCura = consult?.origin === 'cura'
+  const next = viaCura ? nextWaiting(db) : undefined
+  const nextName = next && db.patients.find((p) => p.id === next.patientId)?.name
+
+  // Back to the queue, then call: the next token moves into the room and is announced
+  const callNext = () => {
+    navigate('/app')
+    setTimeout(() => {
+      const board = document.querySelector('.opdq')
+      if (board) window.scrollTo({ top: board.getBoundingClientRect().top + window.scrollY - 24, behavior: 'smooth' })
+      setTimeout(() => callNextPatient(), 700)
+    }, 300)
+  }
+  const callNextButton = next && (
+    <Button size="sm" onClick={callNext} data-testid="call-next">
+      <BellRing /> Call next patient
+      <span className="font-mono opacity-80">{String(next.token).padStart(3, '0')}</span>
+    </Button>
+  )
 
   const download = async () => {
     try {
@@ -71,11 +92,12 @@ export function PrescriptionDocumentPage() {
           <ArrowLeft className="size-3.5" /> {patient.name}
         </Link>
         <div className="flex items-center gap-4">
-          {consult?.note && (
+          {consult && hasNotes(consult) && (
             <Link to={`/app/consultations/${consult.id}/notes`} className={buttonVariants({ size: 'sm', variant: 'secondary' })} data-testid="open-notes">
               <FileText /> Clinical notes
             </Link>
           )}
+          {!justApproved && callNextButton}
           {viaCura && <FlowStepper current={3} />}
         </div>
       </div>
@@ -89,9 +111,10 @@ export function PrescriptionDocumentPage() {
           role="status"
         >
           <CheckCircle2 className="size-5 shrink-0 text-brand-600" aria-hidden="true" />
-          <span>
+          <span className="flex-1">
             <span className="font-semibold">Approved.</span> Saved to {patient.name}’s record.
           </span>
+          {callNextButton && <span title={nextName ? `Next: ${nextName}` : undefined}>{callNextButton}</span>}
         </motion.div>
       )}
 
@@ -108,7 +131,7 @@ export function PrescriptionDocumentPage() {
         date={approvedAt}
         status="approved"
         animateStamp={justApproved}
-        footnote={viaCura && <p className="mt-6 text-[11.5px] text-muted">Documented with Cura from a {consult?.inputMode === 'demo' ? 'sample transcript' : 'voice consultation'}.</p>}
+        footnote={viaCura && <p className="mt-6 text-[11.5px] text-muted">Documented with Cura from a voice consultation.</p>}
       />
       <HighlightLegend className="no-print mt-5 justify-center" />
 

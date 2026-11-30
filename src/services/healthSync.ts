@@ -58,7 +58,6 @@ export function buildBundle(db: CuraDB, kind: SyncKind, refId: string) {
               subject: { reference: `Patient/${p.id}` },
               issued: r.date,
               performer: [{ display: r.lab }],
-              ...(r.demo ? { note: [{ text: 'Sample result' }] } : {}),
             },
           },
           ...r.tests.map((t, i) => ({
@@ -144,7 +143,7 @@ function patientResource(p: CuraDB['patients'][number]) {
     resource: {
       resourceType: 'Patient',
       id: p.id,
-      identifier: [{ system: 'abha (sample)', value: p.abha ?? 'not linked' }],
+      identifier: [{ system: 'abha', value: p.abha ?? 'not linked' }],
       name: [{ text: p.name }],
       gender: p.gender.toLowerCase(),
     },

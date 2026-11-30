@@ -30,9 +30,9 @@ function getCtor(): SRCtor | undefined {
 export const speechSupported = () => !!getCtor()
 
 const ERROR_COPY: Record<string, string> = {
-  'not-allowed': 'Microphone access was blocked. Allow microphone access in the browser to dictate, or play the sample.',
-  'service-not-allowed': 'Speech recognition is disabled in this browser. Play the sample instead.',
-  'audio-capture': 'No microphone was found. Connect one, or play the sample.',
+  'not-allowed': 'Microphone access was blocked. Allow microphone access in the browser to dictate, or play the conversation.',
+  'service-not-allowed': 'Speech recognition is disabled in this browser. Play the conversation instead.',
+  'audio-capture': 'No microphone was found. Connect one, or play the conversation.',
   network: 'Speech recognition needs a network connection in this browser. Check your connection and try again.',
   'language-not-supported': 'This browser cannot recognise the selected language. Try English (India).',
 }

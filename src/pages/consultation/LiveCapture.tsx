@@ -5,7 +5,6 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import {
   ArrowLeft,
   Check,
-  FlaskConical,
   History,
   Loader2,
   MessageCircleQuestion,
@@ -30,6 +29,7 @@ import { useSpeechRecognition } from '@/hooks/useSpeechRecognition'
 import { useSarvamDictation } from '@/hooks/useSarvamDictation'
 import { useAI } from '@/services/ai'
 import { useAudioLevel } from '@/hooks/useAudioLevel'
+import { useSampleAudio } from '@/hooks/useSampleAudio'
 import { useHotkeys } from '@/hooks/useHotkeys'
 import { SAMPLE_CONSULTATION } from '@/data/sampleConsultation'
 import { PatientContextPanel } from '@/components/consultation/PatientContextPanel'
@@ -129,6 +129,9 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
   const audio = useAudioLevel(phase === 'listening' && !ai.sarvam)
   const level = phase === 'listening' ? (ai.sarvam ? sarvamSpeech.level : Math.max(0, ...audio.levels)) : 0
   const busy = phase === 'processing' || phase === 'generating'
+  // The voiced sample (npm run sample:audio); without it the sample is typed out
+  const { timing, levels: sampleLevels, play: playSample, pause: pauseSample, time: sampleTime, paused: samplePaused } = useSampleAudio()
+  const [sampleInterim, setSampleInterim] = useState('')
 
   /* ---------- reports & voice commands ---------- */
 
@@ -169,24 +172,56 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     if (speech.error && phase === 'listening') setPhase(transcript.length ? 'paused' : 'ready')
   }, [speech.error, phase, transcript.length])
 
-  // Demo playback: one sample line at a time, clearly labelled as text
+  // Sample playback: one sample line at a time. With the voiced sample, each line is
+  // shown word by word while it is spoken and lands in the transcript when it ends.
   const demoDone = transcript.filter((s) => s.demo).length
   useEffect(() => {
     if (phase !== 'demo') return
     if (demoDone >= SAMPLE_CONSULTATION.length) {
+      setSampleInterim('')
       setPhase('paused')
-      toast({ tone: 'info', title: 'Sample finished' })
+      toast({ tone: 'info', title: 'Conversation ended' })
       return
     }
-    const prev = SAMPLE_CONSULTATION[demoDone - 1]
-    const delay = demoDone === 0 ? 500 : prev?.trigger ? 2600 : /report kholo/i.test(prev?.text ?? '') ? 4200 : 1700
-    const id = setTimeout(() => {
-      const line = SAMPLE_CONSULTATION[demoDone]!
+    const line = SAMPLE_CONSULTATION[demoDone]!
+    const land = () => {
+      setSampleInterim('')
       appendTranscript(c.id, { speaker: line.speaker, text: line.text, lang: 'en-IN', demo: true })
       if (line.trigger === 'nurse-report') setTimeout(() => deliverDemoReport(c.id), 1300)
-    }, delay)
+    }
+
+    if (timing) {
+      const at = timing.lines[demoDone]!
+      const from = demoDone ? timing.lines[demoDone - 1]!.end : 0
+      const t0 = sampleTime()
+      if (samplePaused()) playSample(t0 < from - 0.05 || t0 > at.end ? from : undefined)
+      const words = line.text.split(' ')
+      const id = setInterval(() => {
+        const t = sampleTime()
+        if (t >= at.end) {
+          clearInterval(id)
+          land()
+        } else if (t >= at.start) {
+          const n = Math.max(1, Math.ceil((words.length * (t - at.start)) / (at.end - at.start)))
+          setSampleInterim(words.slice(0, n).join(' '))
+        } else setSampleInterim('')
+      }, 60)
+      return () => clearInterval(id)
+    }
+
+    const prev = SAMPLE_CONSULTATION[demoDone - 1]
+    const delay = demoDone === 0 ? 500 : prev?.trigger ? 2600 : /report kholo/i.test(prev?.text ?? '') ? 4200 : 1700
+    const id = setTimeout(land, delay)
     return () => clearTimeout(id)
-  }, [phase, demoDone, c.id, toast])
+  }, [phase, demoDone, c.id, toast, timing, sampleTime, samplePaused, playSample])
+
+  // Leaving the sample (pause, end, another screen) stops its audio
+  useEffect(() => {
+    if (phase !== 'demo') {
+      pauseSample()
+      setSampleInterim('')
+    }
+  }, [phase, pauseSample])
 
   useEffect(() => {
     const box = scrollRef.current
@@ -279,7 +314,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     ready: 'Ready',
     listening: 'Listening',
     paused: 'Paused',
-    demo: 'Playing the sample',
+    demo: 'Playing conversation',
     processing: 'Finalising transcript',
     generating: 'Generating clinical notes',
     review: '',
@@ -287,6 +322,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
   }[phase]
 
   const listening = phase === 'listening'
+  const sampleWho = phase === 'demo' && timing ? SAMPLE_CONSULTATION[demoDone]?.speaker : undefined
   const demoLeft = demoDone < SAMPLE_CONSULTATION.length
   const hasDemoLines = demoDone > 0
   // The transcript docks beside the mic from the moment the consultation starts
@@ -314,7 +350,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
       {createPortal(
         <div className="live-stage fixed inset-0 z-[35] flex flex-col overflow-hidden" data-live={listening} data-testid="live-stage">
           {/* ---------- Top bar ---------- */}
-          <header className="relative z-10 flex h-[68px] shrink-0 items-center justify-between gap-4 px-4 sm:px-6">
+          <header className="relative z-30 flex h-[68px] shrink-0 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <Link
                 to={`/app/patients/${patient.id}`}
@@ -339,14 +375,9 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
               )}
             </div>
 
-            <StatusClock phase={phase} elapsed={elapsed} />
+            <StatusClock phase={phase} elapsed={elapsed} ended={hasDemoLines && !demoLeft && phase === 'paused'} />
 
             <div className="flex shrink-0 items-center gap-1.5">
-              {hasDemoLines && (
-                <span className="hidden items-center gap-1 rounded-full border border-dashed border-warn-line bg-warn-bg px-2.5 py-1 text-[11.5px] font-medium text-warn sm:inline-flex" title="Lines typed from a sample consultation. No audio was recorded.">
-                  <FlaskConical className="size-3" /> Sample text
-                </span>
-              )}
               <Popover
                 label="Consultation options"
                 align="end"
@@ -385,10 +416,8 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                         ))}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-dashed border-warn-line bg-warn-bg/60 p-3">
-                      <div className="flex items-center gap-1.5 text-[13px] font-medium text-warn">
-                        <FlaskConical className="size-3.5" /> Sample consultation
-                      </div>
+                    <div className="rounded-lg border border-line bg-paper p-3">
+                      <div className="text-[13px] font-medium text-ink-2">Conversation</div>
                       <Button
                         size="sm"
                         variant="secondary"
@@ -399,7 +428,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                           close()
                         }}
                       >
-                        <Play /> {!demoLeft ? 'Sample played' : hasDemoLines ? 'Continue the sample' : 'Play the sample'}
+                        <Play /> {!demoLeft ? 'Conversation ended' : hasDemoLines ? 'Continue conversation' : 'Play conversation'}
                       </Button>
                     </div>
                     <ul className="space-y-1.5 text-[12px] text-muted" data-testid="hotkey-hints">
@@ -495,7 +524,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                 ) : (
                   <motion.div key="mic" layout initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">
                     <div className={cn('transition-transform duration-500', docked && !isWide && 'scale-[0.62] -my-24', isWide && panel && 'scale-[0.82]')}>
-                      <MicButton size="xl" levels={ai.sarvam ? sarvamSpeech.levels : audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
+                      <MicButton size="xl" levels={phase === 'demo' ? (timing ? sampleLevels : undefined) : ai.sarvam ? sarvamSpeech.levels : audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
                     </div>
                     <p className="sr-only" aria-live="polite">
                       {micLabel}
@@ -510,7 +539,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                       )}
                       {!docked && demoLeft && (
                         <button onClick={playDemo} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink">
-                          <Play className="size-3.5" /> Play sample
+                          <Play className="size-3.5" /> Play conversation
                         </button>
                       )}
                     </div>
@@ -604,10 +633,10 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                             <TranscriptLine key={s.id} seg={s} index={i + 1} consultationId={c.id} editable={!busy} byIndex={(id) => indexOf.get(id)} />
                           ))}
                           {(phase === 'demo' || listening) && (
-                            <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn('flex items-end gap-2.5', speaker === 'Doctor' || phase === 'demo' ? 'flex-row' : 'flex-row-reverse')} data-testid="live-caption">
-                              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-muted">{phase === 'demo' ? '…' : speaker === 'Doctor' ? 'Dr' : 'Pt'}</span>
+                            <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn('flex items-end gap-2.5', (phase === 'demo' ? (sampleWho ?? 'Doctor') : speaker) === 'Doctor' ? 'flex-row' : 'flex-row-reverse')} data-testid="live-caption">
+                              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-muted">{phase === 'demo' ? (sampleWho ? (sampleWho === 'Doctor' ? 'Dr' : 'Pt') : '…') : speaker === 'Doctor' ? 'Dr' : 'Pt'}</span>
                               <p className="max-w-[82%] rounded-2xl bg-sunken px-4 py-2.5 text-[15px] italic leading-relaxed text-muted">
-                                {speech.interim && listening ? speech.interim : ''}
+                                {phase === 'demo' ? sampleInterim : speech.interim && listening ? speech.interim : ''}
                                 <span className="ml-1 inline-flex gap-0.5 align-middle" aria-hidden="true">
                                   {[0, 1, 2].map((d) => (
                                     <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted/60" style={{ animationDelay: `${d * 120}ms` }} />
@@ -643,8 +672,8 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
 
 /* ---------- small parts ---------- */
 
-function StatusClock({ phase, elapsed }: { phase: CapturePhase; elapsed: number }) {
-  const label = { ready: 'Ready', listening: 'Recording', paused: 'Paused', demo: 'Sample', processing: 'Finishing', generating: 'Writing notes', review: 'Review', completed: 'Done' }[phase]
+function StatusClock({ phase, elapsed, ended }: { phase: CapturePhase; elapsed: number; ended?: boolean }) {
+  const label = ended ? 'Conversation ended' : { ready: 'Ready', listening: 'Recording', paused: 'Paused', demo: 'Playing conversation', processing: 'Finishing', generating: 'Writing notes', review: 'Review', completed: 'Done' }[phase]
   const live = phase === 'listening'
   return (
     <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2.5 rounded-full border border-line/80 bg-surface/70 py-1.5 pl-3 pr-3.5 backdrop-blur lg:flex" role="status" aria-live="polite">

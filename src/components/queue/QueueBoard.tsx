@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react'
 import { OpdQueue } from '@/components/opd-queue'
 import { getDB, useDB } from '@/services/store'
 import { addWalkIn, startFromQueue } from '@/services/queue'
+import { AUTO_CALL } from '@/services/queueConfig'
 
 /** The OPD queue kit's board, wired to Cura's records and routes. */
 export function QueueBoard() {
@@ -52,6 +53,7 @@ export function QueueBoard() {
   return (
     <OpdQueue
       footnote={null}
+      autoCall={AUTO_CALL}
       extraControls={walkIn}
       startLabel={(e) => (getDB().queue.find((q) => q.token === e.token)?.status === 'in-consultation' ? 'Continue consultation' : 'Start consultation')}
       onStartConsultation={(e) => {

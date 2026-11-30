@@ -6,6 +6,7 @@ import { actions, getDB } from './store'
 import { startConsultation } from './consultations'
 import { broadcastCall } from './callSystem'
 import { OPD_ROOM } from '@/data/seed'
+import { AUTO_CALL } from './queueConfig'
 
 /** Seconds between ending a consultation and calling the next patient. */
 export const CALL_DELAY_SECONDS = 30
@@ -30,6 +31,7 @@ export function roomEntry(db: CuraDB): QueueEntry | undefined {
 
 /** Start the countdown to the next call (held, not running, while the queue is paused). */
 function startCountdown(afterConsultationId?: string) {
+  if (!AUTO_CALL) return
   const db = getDB()
   if (!nextWaiting(db)) return
   const ms = callDelaySeconds(db) * 1000

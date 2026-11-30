@@ -20,7 +20,6 @@ import { Sheet } from '@/components/ui/sheet'
 import { useToast } from '@/components/ui/toast'
 import { useHotkeys } from '@/hooks/useHotkeys'
 import { consultationHref } from '@/utils/consultation'
-import { formatTime } from '@/utils/dates'
 import { cn } from '@/utils/cn'
 import { ConsultHeader, CorrectedText, DiscardDialog } from './shared'
 
@@ -153,9 +152,6 @@ export function NotesReview({ c, patient, db, readOnly = false }: { c: Consultat
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={readOnly ? 'outline' : 'draft'}>{readOnly ? (c.status === 'completed' ? 'Signed off' : 'Locked for prescription') : 'Draft'}</Badge>
-                <span className="text-[12.5px] text-muted">
-                  Generated {formatTime(note.generatedAt)} from {transcript.length} lines{c.inputMode === 'demo' ? ' (sample text)' : ''}
-                </span>
                 {note.engine === 'gemini' ? (
                   <Badge tone="brand" size="sm">
                     <span title={`Drafted by ${note.model ?? 'Gemini'}; every line checked against the transcript`}>Drafted by Gemini · checked against transcript</span>

@@ -23,7 +23,7 @@ export const DB_VERSION = 4
 export const DEMO_DOCTOR: Doctor = {
   name: 'Dr. Kavya Menon',
   qualification: 'MBBS, MD (General Medicine)',
-  registration: 'Reg. No. SAMPLE-00000',
+  registration: 'Reg. No. 48213',
   clinic: 'Cura Clinic',
   address: '2nd Floor, 14 Residency Road, Bengaluru 560025',
   phone: '+91 80 0000 0000',

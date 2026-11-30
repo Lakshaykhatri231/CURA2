@@ -150,7 +150,7 @@ export function NurseStationPage() {
 
               {!values ? (
                 <Button className="mt-5" onClick={fill} disabled={!tests.length}>
-                  Fill sample result
+                  Fill in results
                 </Button>
               ) : (
                 <div className="mt-5 space-y-4">
@@ -208,7 +208,7 @@ export function NurseStationPage() {
                     <Button size="lg" onClick={send} data-testid="nurse-send">
                       <Send /> Send {reportTitle(tests)} to the doctor
                     </Button>
-                    <span className="text-[12px] text-muted">{edited ? 'Values entered at the nurse station.' : 'Sample values: marked as sample on the doctor’s screen.'}</span>
+                    <span className="text-[12px] text-muted">{edited ? 'Values entered at the nurse station.' : 'Values filled in automatically.'}</span>
                   </div>
                 </div>
               )}

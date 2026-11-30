@@ -160,7 +160,7 @@ export function useSarvamDictation<C = undefined>({ lang, onFinal, context }: Op
   const start = useCallback(async () => {
     setError(null)
     if (!sarvamDictationSupported()) {
-      setError('This browser cannot record audio. Use Chrome, Edge or Safari, or play the sample.')
+      setError('This browser cannot record audio. Use Chrome, Edge or Safari, or play the conversation.')
       return
     }
     if (session.current || starting.current) return
@@ -187,9 +187,9 @@ export function useSarvamDictation<C = undefined>({ lang, onFinal, context }: Op
       const name = err instanceof DOMException ? err.name : ''
       setError(
         name === 'NotAllowedError'
-          ? 'Microphone access was blocked. Allow microphone access in the browser to dictate, or play the sample.'
+          ? 'Microphone access was blocked. Allow microphone access in the browser to dictate, or play the conversation.'
           : name === 'NotFoundError'
-            ? 'No microphone was found. Connect one, or play the sample.'
+            ? 'No microphone was found. Connect one, or play the conversation.'
             : 'Could not start the microphone.',
       )
       setListening(false)

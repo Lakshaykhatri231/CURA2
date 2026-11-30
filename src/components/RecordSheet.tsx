@@ -5,6 +5,7 @@ import { Sheet } from './ui/sheet'
 import { Badge } from './ui/badge'
 import { buttonVariants } from './ui/button'
 import { formatDate, formatTime } from '@/utils/dates'
+import { hasNotes } from '@/utils/consultation'
 
 export type RecordRef = { kind: 'consultation' | 'prescription' | 'vitals'; id: string }
 
@@ -105,7 +106,7 @@ function ConsultationBody({ id, db }: { id: string; db: CuraDB }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        {c.note && (
+        {hasNotes(c) && (
           <Link to={`/app/consultations/${c.id}/notes`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
             <FileText /> Clinical notes
           </Link>
@@ -123,6 +124,7 @@ function ConsultationBody({ id, db }: { id: string; db: CuraDB }) {
 function PrescriptionBody({ id, db }: { id: string; db: CuraDB }) {
   const rx = db.prescriptions.find((x) => x.id === id)
   if (!rx) return <p className="p-5 text-[13.5px] text-muted">Not found</p>
+  const visit = db.consultations.find((c) => c.id === rx.consultationId || c.prescriptionId === rx.id)
   return (
     <div className="space-y-6 p-5">
       <div>
@@ -146,7 +148,12 @@ function PrescriptionBody({ id, db }: { id: string; db: CuraDB }) {
           <p className="text-[13.5px] text-ink-2">{rx.followUp}</p>
         </div>
       )}
-      <div className="border-t border-line pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+        {visit && hasNotes(visit) && (
+          <Link to={`/app/consultations/${visit.id}/notes`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            <FileText /> Clinical notes
+          </Link>
+        )}
         <Link to={`/app/prescriptions/${rx.id}`} className={buttonVariants({ size: 'sm' })}>
           <Pill /> Open prescription
         </Link>

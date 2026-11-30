@@ -37,11 +37,6 @@ export function ReportViewer({ report, db, onClose, viaVoice }: { report?: LabRe
                 Delivered by {report.deliveredBy}
               </Badge>
             )}
-            {report.demo && (
-              <Badge tone="draft" size="sm">
-                Sample result
-              </Badge>
-            )}
             {viaVoice && (
               <Badge tone="brand" size="sm">
                 <Mic /> Opened by voice

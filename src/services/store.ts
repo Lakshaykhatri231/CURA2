@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react'
 import type { CallEvent, Consultation, CuraDB, LabReport, Patient, PendingCall, Prescription, QueueEntry, SyncRecord, TimelineEvent, VitalsRecord } from '@/types'
 import { createSeedDB, createTodayQueue, DB_VERSION } from '@/data/seed'
 import { isAbnormal } from '@/utils/labs'
+import { AUTO_CALL } from './queueConfig'
 
 const KEY = 'cura.db'
 const listeners = new Set<() => void>()
@@ -20,6 +21,8 @@ function load(): CuraDB {
       const parsed = JSON.parse(raw) as CuraDB
       if (parsed.version === DB_VERSION) {
         cache = freshenQueue(scrubLabels(parsed))
+        // A countdown left over from when automatic calling was on
+        if (!AUTO_CALL && cache.pendingCall) cache = { ...cache, pendingCall: undefined }
         return cache
       }
     }
@@ -31,16 +34,20 @@ function load(): CuraDB {
   return cache
 }
 
-/** Records saved before the "demo" wording was dropped: rename it in place. */
+/** Records saved before the "demo"/"sample" wording was dropped: rename it in place. */
+const OLD_REGISTRATION = /^Reg\. No\. (DEMO|SAMPLE)-00000.*$/
 function scrubLabels(db: CuraDB): CuraDB {
-  if (!/Demo Diagnostics|\(demo\)/.test(JSON.stringify(db.labReports))) return db
+  const labs = /Demo Diagnostics|\(demo\)/.test(JSON.stringify(db.labReports))
+  const rxs = db.prescriptions.some((p) => OLD_REGISTRATION.test(p.doctor?.registration ?? ''))
+  if (!labs && !rxs) return db
   return {
     ...db,
-    labReports: db.labReports.map((r) => ({
-      ...r,
-      lab: r.lab?.replace('Demo Diagnostics', 'City Diagnostics'),
-      deliveredBy: r.deliveredBy?.replace(' (demo)', ''),
-    })),
+    labReports: labs
+      ? db.labReports.map((r) => ({ ...r, lab: r.lab?.replace('Demo Diagnostics', 'City Diagnostics'), deliveredBy: r.deliveredBy?.replace(' (demo)', '') }))
+      : db.labReports,
+    prescriptions: rxs
+      ? db.prescriptions.map((p) => (OLD_REGISTRATION.test(p.doctor?.registration ?? '') ? { ...p, doctor: { ...p.doctor, registration: 'Reg. No. 48213' } } : p))
+      : db.prescriptions,
   }
 }
 

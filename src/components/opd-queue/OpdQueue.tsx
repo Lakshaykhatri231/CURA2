@@ -41,9 +41,11 @@ export interface OpdQueueProps {
   footnote?: ReactNode;
   /** Extra controls at the end of the control row (e.g. adding a walk-in). */
   extraControls?: ReactNode;
+  /** Show the auto-call controls (pause, call delay). Default true. */
+  autoCall?: boolean;
 }
 
-export default function OpdQueue({ onStartConsultation, startLabel, onEndConsultation, onOpenRecord, hideHeader, footnote, extraControls }: OpdQueueProps) {
+export default function OpdQueue({ onStartConsultation, startLabel, onEndConsultation, onOpenRecord, hideHeader, footnote, extraControls, autoCall = true }: OpdQueueProps) {
   const { queue, patients, speaker, setSpeaker, queuePause, queueResume, queueSkip, queueDemoSpeed, queueCompleteActive } = useQueueStore();
   const now = useNow(250);
   const reduce = useReducedMotion();
@@ -88,15 +90,15 @@ export default function OpdQueue({ onStartConsultation, startLabel, onEndConsult
           <button type="button" onClick={() => callNextPatient()} disabled={!next} className="btn btn-primary btn-lg">
             <ArrowRight className="size-[18px]" aria-hidden="true" />Bring next patient<span aria-hidden="true" className="kbd ml-1 hidden border-white/25 bg-white/10 text-sheet sm:inline-flex">Ctrl Shift B</span>
           </button>
-          {queue.paused
+          {autoCall && (queue.paused
             ? <button type="button" onClick={queueResume} className="btn btn-secondary btn-lg"><Play className="size-4" aria-hidden="true" />Resume queue</button>
-            : <button type="button" onClick={queuePause} className="btn btn-secondary btn-lg"><Pause className="size-4" aria-hidden="true" />Pause queue</button>}
+            : <button type="button" onClick={queuePause} className="btn btn-secondary btn-lg"><Pause className="size-4" aria-hidden="true" />Pause queue</button>)}
           <button type="button" onClick={() => next && queueSkip(next.token)} disabled={!next} className="btn btn-secondary btn-lg"><SkipForward className="size-4" aria-hidden="true" />Skip patient</button>
           <span className="mx-1 hidden h-8 w-px bg-line sm:block" aria-hidden="true" />
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13.5px] font-semibold text-ink-2 hover:bg-band/70">
+          {autoCall && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13.5px] font-semibold text-ink-2 hover:bg-band/70">
             <input type="checkbox" checked={queue.demoSpeed} onChange={(e) => queueDemoSpeed(e.target.checked)} className="size-4 accent-[var(--color-pine)]" />
             <FastForward className="size-4" aria-hidden="true" />Quick call <span className="font-normal text-quiet">({queue.demoSpeed ? 5 : queue.delaySec} s call delay)</span>
-          </label>
+          </label>}
           <button type="button" aria-pressed={speaker} onClick={() => setSpeaker(!speaker)} className="btn btn-quiet min-h-11 text-[13.5px]">
             {speaker ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}Sound {speaker ? 'on' : 'off'}<span className="sr-only"> for announcements</span>
           </button>

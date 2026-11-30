@@ -139,9 +139,6 @@ export function RxPaper({
             <div className="text-[11px] text-muted">{approved ? `Signed ${formatDate(rx.approvedAt ?? date)}, ${formatTime(rx.approvedAt ?? date)}` : 'Signature'}</div>
           </div>
         </footer>
-        <div className="border-t border-dashed border-line bg-[#f7f3e8] px-8 py-2 text-center text-[10.5px] text-muted sm:px-12">
-          Sample record · not valid for dispensing
-        </div>
 
       </article>
     </motion.div>
