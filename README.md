@@ -14,7 +14,7 @@ Cura is an AI-powered clinical intelligence assistant that lets doctors and nurs
 docker compose up --build
 ```
 
-Open **http://localhost:3000**. No `.env` file and no API keys are needed. To use another port, copy `.env.example` to `.env` and change `CURA_PORT`.
+Open **http://localhost:3000**. No `.env` file is needed: for the demo build, the Sarvam and Gemini keys are set as defaults in `docker-compose.yml`, so voice and Gemini notes work out of the box. A key in `.env` overrides them. To use another port, copy `.env.example` to `.env` and change `CURA_PORT`.
 
 Local development (Node 20+):
 

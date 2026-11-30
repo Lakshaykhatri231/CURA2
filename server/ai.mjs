@@ -179,22 +179,29 @@ async function note(req, res, cfg) {
       method: 'POST',
       headers: { 'x-goog-api-key': cfg.geminiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify(body(thinking)),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(25_000),
+    })
+  // A model that hangs counts as busy, so the next one is tried
+  const attempt = (model, thinking) =>
+    call(model, thinking).catch((err) => {
+      if (err?.name !== 'TimeoutError' && err?.name !== 'AbortError') throw err
+      return new Response(JSON.stringify({ error: { message: `${model} timed out` } }), { status: 504 })
     })
 
   // Try the configured model, then the free-tier fallbacks if Google refuses
-  // it (403 tier/permission, 404 unknown or retired model, 429 quota used up).
+  // it (403 tier/permission, 404 unknown or retired model, 429 quota used up)
+  // or it is busy (500/502/503/504: high demand or no answer in time).
   const models = [...new Set([cfg.geminiModel, ...cfg.geminiFallbacks])]
   let r
   let data = {}
   let usedModel = cfg.geminiModel
   for (const model of models) {
     usedModel = model
-    r = await call(model, true)
+    r = await attempt(model, true)
     // Some models do not accept a thinking level; retry once without it
-    if (r.status === 400) r = await call(model, false)
+    if (r.status === 400) r = await attempt(model, false)
     data = await r.json().catch(() => ({}))
-    if (r.ok || ![403, 404, 429].includes(r.status)) break
+    if (r.ok || ![403, 404, 429, 500, 502, 503, 504].includes(r.status)) break
     console.warn(`[cura-ai] Gemini refused ${model} (${r.status}); trying the next free-tier model`)
   }
   if (!r.ok) throw new HttpError(r.status === 429 ? 429 : 502, providerError('Gemini', r.status, data))
