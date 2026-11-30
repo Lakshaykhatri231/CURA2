@@ -78,7 +78,6 @@ export function PatientProfilePage() {
       <EmptyState
         icon={UserX}
         title="Patient not found"
-        body="This record doesn’t exist in this browser’s demo data. It may have been removed by a reset."
         action={
           <Link to="/app/patients" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
             Back to patients
@@ -279,7 +278,6 @@ export function PatientProfilePage() {
               <EmptyState
                 icon={FileText}
                 title="No history yet"
-                body="Records appear here after the first consultation is approved."
                 action={
                   <Button size="sm" onClick={onStart}>
                     <Mic /> Start Consultation

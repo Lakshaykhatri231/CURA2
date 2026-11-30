@@ -179,7 +179,6 @@ export function HistoryAssistant({ patient, db, onSource, className, bare }: { p
           </span>
           <div>
             <h2 className="text-[14px] font-semibold text-ink">Ask about {firstName}'s history</h2>
-            <p className="text-[11.5px] text-muted">Answers only from this patient's records · local demo engine</p>
           </div>
         </div>
       </header>
@@ -187,8 +186,7 @@ export function HistoryAssistant({ patient, db, onSource, className, bare }: { p
       <div ref={listRef} className={cn('relative min-h-[120px] flex-1 overflow-y-auto px-5 scrollbar-thin', !bare && 'max-h-[560px]')}>
         {answers.length === 0 && !thinking ? (
           <div className="py-5">
-            <p className="mb-3 text-[13px] text-muted">Speak or type a question. For example:</p>
-            <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-1.5">
               {SUGGESTED_QUESTIONS.map((q) => (
                 <button
                   key={q}

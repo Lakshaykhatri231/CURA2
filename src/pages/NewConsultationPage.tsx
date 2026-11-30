@@ -34,7 +34,6 @@ export function NewConsultationPage() {
           <Mic className="size-6" aria-hidden="true" />
         </span>
         <h1 className="display text-[34px]">Who are you seeing?</h1>
-        <p className="mt-2 text-[15px] text-ink-2">Choose a patient so Cura can bring their history into the consultation.</p>
       </div>
 
       <div className="relative mb-4">
@@ -44,7 +43,7 @@ export function NewConsultationPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && list[0] && begin(list[0].p.id)}
-          placeholder="Search by name, ID or condition"
+          placeholder="Search patients"
           aria-label="Search patients"
           className="h-13 w-full rounded-xl border border-line bg-surface pl-12 pr-4 text-[15.5px] shadow-soft placeholder:text-faint focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100"
         />

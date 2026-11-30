@@ -33,7 +33,7 @@ export function LiveInsights({ transcript, patient, db }: { transcript: Transcri
   if (empty)
     return (
       <p className="py-3 text-[13px] leading-relaxed text-muted">
-        Symptoms, vitals, medicines and tests appear here as you talk.
+        Nothing yet
       </p>
     )
 

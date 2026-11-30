@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
@@ -18,18 +18,18 @@ import {
   Stethoscope,
   Trash2,
   UserRound,
+  X,
 } from 'lucide-react'
-import type { Consultation, CuraDB, Patient, Speaker, SpeechLang, TranscriptSegment } from '@/types'
+import type { Consultation, CuraDB, Patient, Speaker, SpeechLang } from '@/types'
 import { actions } from '@/services/store'
 import { appendTranscript, generateNotes } from '@/services/consultations'
 import { deliverDemoReport } from '@/services/reports'
 import { queueEntryFor, scheduleNextCall } from '@/services/queue'
 import { openingQuestions, screeningQuestions } from '@/services/visitBriefing'
-import { COMMAND_EXAMPLES } from '@/services/voiceCommands'
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition'
 import { useAudioLevel } from '@/hooks/useAudioLevel'
 import { useHotkeys } from '@/hooks/useHotkeys'
-import { SAMPLE_CONSULTATION, SPEAKING_PROMPTS } from '@/data/sampleConsultation'
+import { SAMPLE_CONSULTATION } from '@/data/sampleConsultation'
 import { PatientContextPanel } from '@/components/consultation/PatientContextPanel'
 import { LiveInsights } from '@/components/consultation/LiveInsights'
 import { MicButton } from '@/components/consultation/MicButton'
@@ -43,7 +43,7 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { formatDuration } from '@/utils/dates'
 import { cn } from '@/utils/cn'
-import { CorrectedText, DiscardDialog, MarkLegend, TranscriptLine } from './shared'
+import { DiscardDialog, MarkLegend, TranscriptLine } from './shared'
 
 type LangKey = 'en' | 'hinglish' | 'hi'
 const LANGS: { key: LangKey; label: string; sr: SpeechLang; hint: string }[] = [
@@ -63,7 +63,14 @@ const GEN_STEPS = [
 
 const HOLD_MS = 400
 
-type RightPanel = 'ask' | 'transcript' | 'insights'
+type Panel = 'history' | 'ask' | 'insights'
+
+const wide = () => window.matchMedia('(min-width: 1024px)').matches
+const onWide = (cb: () => void) => {
+  const m = window.matchMedia('(min-width: 1024px)')
+  m.addEventListener('change', cb)
+  return () => m.removeEventListener('change', cb)
+}
 
 export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Patient; db: CuraDB }) {
   const toast = useToast()
@@ -75,8 +82,8 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
   const [genStep, setGenStep] = useState(0)
   const [discardOpen, setDiscardOpen] = useState(false)
   const [openReport, setOpenReport] = useState<{ id: string; voice: boolean }>()
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [right, setRight] = useState<RightPanel>()
+  const [panel, setPanel] = useState<Panel>()
+  const isWide = useSyncExternalStore(onWide, wide)
   const lang = LANGS.find((l) => l.key === langKey)!
   const speakerRef = useRef(speaker)
   speakerRef.current = speaker
@@ -113,7 +120,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
       const pool = reports.length ? reports : db.labReports.filter((r) => r.patientId === patient.id).sort((a, b) => b.date.localeCompare(a.date))
       const pick = (target && pool.find((r) => r.title.toLowerCase().includes(target))) || pool.find((r) => !r.seen) || pool[0]
       if (!pick) {
-        toast({ tone: 'info', title: 'No report to open', body: 'Nothing has been delivered for this patient yet.' })
+        toast({ tone: 'info', title: 'No report yet' })
         return
       }
       if (!pick.seen) actions.markReportSeen(pick.id)
@@ -151,7 +158,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     if (phase !== 'demo') return
     if (demoDone >= SAMPLE_CONSULTATION.length) {
       setPhase('paused')
-      toast({ tone: 'info', title: 'Demo transcript complete', body: 'End the consultation (Ctrl/⌘ + Enter) to generate clinical notes.' })
+      toast({ tone: 'info', title: 'Sample finished' })
       return
     }
     const prev = SAMPLE_CONSULTATION[demoDone - 1]
@@ -167,14 +174,14 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
   useEffect(() => {
     const box = scrollRef.current
     if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })
-  }, [transcript.length, speech.interim, right])
+  }, [transcript.length, speech.interim, phase])
 
   /* ---------- controls ---------- */
 
   const startListening = () => {
     speech.clearError()
     if (!speech.supported) {
-      toast({ tone: 'warn', title: 'Speech recognition unavailable', body: 'Use the demo transcript, or open Cura in Chrome or Edge.' })
+      toast({ tone: 'warn', title: 'Speech recognition unavailable', body: 'Use Chrome or Edge.' })
       return
     }
     speech.start()
@@ -197,13 +204,12 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
   const end = () => {
     if (busy) return
     if (!transcript.length) {
-      toast({ tone: 'warn', title: 'Nothing captured yet', body: 'Speak, or play the demo transcript, before ending.' })
+      toast({ tone: 'warn', title: 'Nothing captured yet' })
       return
     }
     speech.stop()
     setOpenReport(undefined)
-    setHistoryOpen(false)
-    setRight(undefined)
+    setPanel(undefined)
     scheduleNextCall(c.id)
     setPhase('processing')
     setTimeout(() => {
@@ -220,9 +226,9 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     }, 800)
   }
 
-  const togglePanel = (p: RightPanel) => setRight((r) => (r === p ? undefined : p))
+  const togglePanel = (p: Panel) => setPanel((r) => (r === p ? undefined : p))
 
-  // Space: tap toggles, hold = push-to-talk. Ctrl/⌘+Enter ends. D / P set the speaker. H A T I open the panels.
+  // Space: tap toggles, hold = push-to-talk. Ctrl/⌘+Enter ends. D / P set the speaker. H A I open the panels.
   const space = useRef<{ t: number; wasOn: boolean } | null>(null)
   useHotkeys([
     {
@@ -243,17 +249,16 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     { combo: 'Mod+Enter', down: end, inFields: true },
     { combo: 'KeyD', down: () => setSpeaker('Doctor') },
     { combo: 'KeyP', down: () => setSpeaker('Patient') },
-    { combo: 'KeyH', down: () => !busy && setHistoryOpen((o) => !o) },
+    { combo: 'KeyH', down: () => !busy && togglePanel('history') },
     { combo: 'KeyA', down: () => !busy && togglePanel('ask') },
-    { combo: 'KeyT', down: () => !busy && togglePanel('transcript') },
     { combo: 'KeyI', down: () => !busy && togglePanel('insights') },
   ])
 
   const micLabel = {
-    ready: 'Tap to start listening',
+    ready: 'Ready',
     listening: 'Listening',
-    paused: 'Paused. Tap to resume',
-    demo: 'Playing the sample consultation',
+    paused: 'Paused',
+    demo: 'Playing the sample',
     processing: 'Finalising transcript',
     generating: 'Generating clinical notes',
     review: '',
@@ -263,9 +268,25 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
   const listening = phase === 'listening'
   const demoLeft = demoDone < SAMPLE_CONSULTATION.length
   const hasDemoLines = demoDone > 0
-  const spoken = transcript.filter((s) => s.kind !== 'command')
-  const last = spoken[spoken.length - 1]
+  // The transcript docks beside the mic from the moment the consultation starts
+  const docked = phase !== 'ready' || transcript.length > 0
   const askTotal = screens.length + questions.length
+
+  const PANELS: Record<Panel, { title: string; icon: ReactNode }> = {
+    history: { title: 'History & medication', icon: <History className="size-4" /> },
+    ask: { title: 'Ask first', icon: <MessageCircleQuestion className="size-4" /> },
+    insights: { title: 'Picked up', icon: <Sparkles className="size-4" /> },
+  }
+  const panelBody = (p: Panel) =>
+    p === 'history' ? (
+      <PatientContextPanel patient={patient} db={db} className="rounded-none border-0 bg-transparent" />
+    ) : p === 'ask' ? (
+      <AskFirst bare screens={screens} followUps={questions} storageKey={`cura.asked.${c.id}`} onSource={(ref) => window.open(`/app/patients/${patient.id}?focus=${encodeURIComponent(ref)}`, '_blank', 'noopener')} />
+    ) : (
+      <div className="px-5 py-2">
+        <LiveInsights transcript={transcript} patient={patient} db={db} />
+      </div>
+    )
 
   return (
     <>
@@ -287,7 +308,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                   {c.queueToken !== undefined && <span className="tabular rounded-md bg-ink px-1.5 py-px font-mono text-[11px] font-semibold text-paper">{c.queueToken}</span>}
                 </div>
                 <div className="truncate text-[12px] text-muted">
-                  {patient.age} y · {patient.gender} · Live consultation
+                  {patient.age} y · {patient.gender}
                 </div>
               </div>
               {patient.allergies.length > 0 && (
@@ -347,7 +368,6 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                       <div className="flex items-center gap-1.5 text-[13px] font-medium text-warn">
                         <FlaskConical className="size-3.5" /> Demo mode
                       </div>
-                      <p className="mt-1 text-[12px] leading-relaxed text-ink-2">Types out a sample Hinglish consultation, with a nurse bringing in a report. It is shown as demo text, never as a recording.</p>
                       <Button
                         size="sm"
                         variant="secondary"
@@ -365,7 +385,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                       <Hint label="Start or pause" keys={['Space']} />
                       <Hint label="Push to talk (hold)" keys={['Space']} />
                       <Hint label="Doctor / patient" keys={['D', 'P']} />
-                      <Hint label="History · Ask · Transcript · Notes" keys={['H', 'A', 'T', 'I']} />
+                      <Hint label="History · Ask · Picked up" keys={['H', 'A', 'I']} />
                       <Hint label="End consultation" keys={['Ctrl/⌘', 'Enter']} />
                     </ul>
                     <button
@@ -390,213 +410,204 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
             </div>
           )}
 
-          {/* ---------- The microphone ---------- */}
-          <main
-            className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-28"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                setHistoryOpen(false)
-                setRight(undefined)
-              }
-            }}
-          >
-            <AnimatePresence mode="wait">
-              {busy ? (
-                <motion.div key="busy" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex w-full max-w-sm flex-col items-center">
-                  <span className="relative mb-8 inline-flex size-[132px] items-center justify-center rounded-full bg-surface shadow-soft">
-                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600 [animation-duration:1.4s]" />
-                    <Sparkles className="size-8 text-brand-600" />
-                  </span>
-                  <ol className="w-full space-y-2.5">
-                    {(phase === 'processing' ? ['Finalising transcript'] : GEN_STEPS).map((s, i) => {
-                      const done = phase === 'generating' && i < genStep
-                      const active = phase === 'processing' || i === genStep
-                      return (
-                        <li key={s} className={cn('flex items-center gap-2.5 text-[14px] transition-colors', done ? 'text-ink' : active ? 'text-ink-2' : 'text-faint')}>
-                          {done ? <Check className="size-4 text-brand-600" /> : active ? <Loader2 className="size-4 animate-spin text-brand-500" /> : <span className="size-4 rounded-full border border-line" />}
-                          {s}
-                        </li>
-                      )
-                    })}
-                  </ol>
-                </motion.div>
-              ) : (
-                <motion.div key="mic" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">
-                  <MicButton size="xl" levels={audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
-
-                  <div className="-mt-20 flex flex-col items-center">
-                    <p className="text-[19px] font-medium tracking-[-0.01em] text-ink" aria-live="polite">
-                      {micLabel}
-                    </p>
-                    {phase !== 'demo' && <SpeakerToggle speaker={speaker} onChange={setSpeaker} />}
-                  </div>
-
-                  {/* The latest line, as a caption. The whole conversation lives in the Transcript panel. */}
-                  <div className={cn('mt-7 flex min-h-[84px] w-full justify-center transition-[max-width,opacity] duration-300', historyOpen || right ? 'max-w-[420px]' : 'max-w-[680px]', right === 'transcript' && 'pointer-events-none opacity-0')}>
-                    <AnimatePresence mode="popLayout" initial={false}>
-                      {listening && speech.interim ? (
-                        <Caption key="interim" who={speaker} interim>
-                          {speech.interim}
-                        </Caption>
-                      ) : last ? (
-                        <Caption key={last.id} who={last.speaker} onClick={() => setRight('transcript')}>
-                          <CorrectedText seg={last} marked />
-                        </Caption>
-                      ) : (
-                        <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-3 text-center">
-                          <p className="text-[13.5px] text-muted">
-                            {speech.supported ? <>Talk as you normally would. Say “Cura, report kholo” to open a report.</> : 'This browser has no speech recognition.'}
-                          </p>
-                          {demoLeft && (
-                            <button onClick={playDemo} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink">
-                              <Play className="size-3.5" /> Play a sample consultation
-                            </button>
-                          )}
+          <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+            {/* ---------- History, Ask first, Picked up: docked on the left, the mic makes room ---------- */}
+            <AnimatePresence initial={false}>
+              {isWide && panel && !busy && (
+                <motion.aside
+                  key="left-dock"
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: 'min(400px, 30vw)', opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative z-10 h-full shrink-0 overflow-hidden"
+                  data-testid={`sheet-${panel}`}
+                >
+                  <div className="flex h-full w-[min(400px,30vw)] flex-col p-3 pr-0">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-line/80 bg-surface/95 shadow-[0_24px_60px_-28px_rgb(15_42_33/0.4)] backdrop-blur-xl">
+                      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+                        <div className="flex items-center gap-2 text-[14px] font-semibold [&_svg]:size-4 [&_svg]:text-brand-700">
+                          {PANELS[panel].icon} {PANELS[panel].title}
+                        </div>
+                        <button onClick={() => setPanel(undefined)} aria-label="Close" className="grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink">
+                          <X className="size-4" />
+                        </button>
+                      </div>
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div key={panel} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+                          {panelBody(panel)}
                         </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  {speech.error && (
-                    <div className="mt-3 w-full max-w-lg rounded-xl border border-alert-line bg-alert-bg px-4 py-3 text-center text-[13px] text-alert" role="alert">
-                      {speech.error}
+                      </AnimatePresence>
                     </div>
-                  )}
-                </motion.div>
+                  </div>
+                </motion.aside>
               )}
             </AnimatePresence>
-          </main>
 
-          {/* ---------- Dock: everything else opens from here ---------- */}
-          <AnimatePresence>
-            {!busy && (
-              <motion.nav
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 24 }}
-                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-                aria-label="Consultation panels"
-                className="absolute inset-x-0 bottom-5 z-20 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-0.5 rounded-full sm:gap-1 border border-line/80 bg-surface/90 p-1.5 shadow-[0_20px_50px_-20px_rgb(15_42_33/0.35)] backdrop-blur-xl"
-              >
-                <LayoutGroup id="dock">
-                  <DockButton icon={<History />} label="History" hotkey="H" active={historyOpen} onClick={() => setHistoryOpen((o) => !o)} testId="dock-history" />
-                  <DockButton icon={<MessageCircleQuestion />} label="Ask first" hotkey="A" count={askTotal || undefined} active={right === 'ask'} onClick={() => togglePanel('ask')} testId="dock-ask" />
-                  <DockButton icon={<MessagesSquare />} label="Transcript" hotkey="T" count={transcript.length || undefined} live={listening || phase === 'demo'} active={right === 'transcript'} onClick={() => togglePanel('transcript')} testId="dock-transcript" />
-                  <DockButton icon={<Sparkles />} label="Picked up" hotkey="I" active={right === 'insights'} onClick={() => togglePanel('insights')} testId="dock-insights" />
-                </LayoutGroup>
-                <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
-                <button
-                  onClick={end}
-                  disabled={!transcript.length}
-                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-[13.5px] font-medium text-paper transition-[background-color,transform,opacity] hover:bg-brand-900 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
-                  title="End consultation (Ctrl/⌘ + Enter)"
+            {/* ---------- The microphone ---------- */}
+            <main
+              className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-24"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setPanel(undefined)
+              }}
+            >
+              <AnimatePresence mode="wait">
+                {busy ? (
+                  <motion.div key="busy" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex w-full max-w-sm flex-col items-center">
+                    <span className="relative mb-8 inline-flex size-[132px] items-center justify-center rounded-full bg-surface shadow-soft">
+                      <span className="absolute inset-0 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600 [animation-duration:1.4s]" />
+                      <Sparkles className="size-8 text-brand-600" />
+                    </span>
+                    <ol className="w-full space-y-2.5">
+                      {(phase === 'processing' ? ['Finalising transcript'] : GEN_STEPS).map((s, i) => {
+                        const done = phase === 'generating' && i < genStep
+                        const active = phase === 'processing' || i === genStep
+                        return (
+                          <li key={s} className={cn('flex items-center gap-2.5 text-[14px] transition-colors', done ? 'text-ink' : active ? 'text-ink-2' : 'text-faint')}>
+                            {done ? <Check className="size-4 text-brand-600" /> : active ? <Loader2 className="size-4 animate-spin text-brand-500" /> : <span className="size-4 rounded-full border border-line" />}
+                            {s}
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </motion.div>
+                ) : (
+                  <motion.div key="mic" layout initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">
+                    <div className={cn('transition-transform duration-500', docked && !isWide && 'scale-[0.62] -my-24', isWide && panel && 'scale-[0.82]')}>
+                      <MicButton size="xl" levels={audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
+                    </div>
+                    <p className="sr-only" aria-live="polite">
+                      {micLabel}
+                    </p>
+
+                    <div className={cn('flex flex-col items-center gap-3', isWide || !docked ? '-mt-16' : 'mt-1')}>
+                      {phase !== 'demo' && <SpeakerToggle speaker={speaker} onChange={setSpeaker} />}
+                      {!docked && demoLeft && (
+                        <button onClick={playDemo} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink">
+                          <Play className="size-3.5" /> Play sample
+                        </button>
+                      )}
+                    </div>
+
+                    {speech.error && (
+                      <div className="mt-4 w-full max-w-lg rounded-xl border border-alert-line bg-alert-bg px-4 py-3 text-center text-[13px] text-alert" role="alert">
+                        {speech.error}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* ---------- Dock: the other panels open from here ---------- */}
+              <AnimatePresence>
+                {!busy && (
+                  <motion.nav
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 24 }}
+                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+                    aria-label="Consultation panels"
+                    className="absolute inset-x-0 bottom-5 z-20 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-0.5 rounded-full border border-line/80 bg-surface/90 p-1.5 shadow-[0_20px_50px_-20px_rgb(15_42_33/0.35)] backdrop-blur-xl sm:gap-1"
+                  >
+                    <LayoutGroup id="dock">
+                      <DockButton icon={<History />} label="History" hotkey="H" active={panel === 'history'} onClick={() => togglePanel('history')} testId="dock-history" />
+                      <DockButton icon={<MessageCircleQuestion />} label="Ask first" hotkey="A" count={askTotal || undefined} active={panel === 'ask'} onClick={() => togglePanel('ask')} testId="dock-ask" />
+                      <DockButton icon={<Sparkles />} label="Picked up" hotkey="I" active={panel === 'insights'} onClick={() => togglePanel('insights')} testId="dock-insights" />
+                    </LayoutGroup>
+                    <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
+                    <button
+                      onClick={end}
+                      disabled={!transcript.length}
+                      className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-[13.5px] font-medium text-paper transition-[background-color,transform,opacity] hover:bg-brand-900 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
+                      title="End consultation (Ctrl/⌘ + Enter)"
+                    >
+                      <Square className="size-3 fill-current" /> <span className="sm:hidden">End</span>
+                      <span className="hidden sm:inline">End consultation</span>
+                    </button>
+                  </motion.nav>
+                )}
+              </AnimatePresence>
+            </main>
+
+            {/* ---------- The conversation, docked beside the mic once the consultation starts ---------- */}
+            <AnimatePresence initial={false}>
+              {docked && (
+                <motion.aside
+                  key={isWide ? 'transcript-side' : 'transcript-below'}
+                  initial={isWide ? { width: 0, height: '100%', opacity: 0 } : { height: 0, width: '100%', opacity: 0 }}
+                  animate={isWide ? { width: 'min(480px, 38vw)', height: '100%', opacity: 1 } : { height: '48%', width: '100%', opacity: 1 }}
+                  exit={isWide ? { width: 0, opacity: 0 } : { height: 0, opacity: 0 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative z-10 shrink-0 overflow-hidden"
+                  aria-label="Transcript"
+                  data-testid="transcript-panel"
                 >
-                  <Square className="size-3 fill-current" /> <span className="sm:hidden">End</span>
-                  <span className="hidden sm:inline">End consultation</span>
-                </button>
-              </motion.nav>
-            )}
-          </AnimatePresence>
+                  <div className="flex h-full flex-col p-3 pt-0 lg:w-[min(480px,38vw)] lg:pl-0 lg:pt-3">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-line/80 bg-surface/95 shadow-[0_24px_60px_-28px_rgb(15_42_33/0.4)] backdrop-blur-xl">
+                      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+                        <div className="flex items-center gap-2 text-[14px] font-semibold">
+                          <MessagesSquare className="size-4 text-brand-700" /> Transcript
+                          {transcript.length > 0 && <span className="tabular rounded-full bg-ink/[0.07] px-1.5 text-[11px] font-semibold text-ink-2">{transcript.length}</span>}
+                          {(listening || phase === 'demo') && (
+                            <span className="relative ml-0.5 flex size-2">
+                              <span className="absolute inset-0 animate-ping rounded-full bg-brand-500/60" />
+                              <span className="relative size-2 rounded-full bg-brand-500" />
+                            </span>
+                          )}
+                        </div>
+                        <Popover
+                          label="Colour key"
+                          align="end"
+                          trigger={({ open, toggle, id }) => (
+                            <button onClick={toggle} aria-expanded={open} aria-controls={id} aria-label="Colour key" className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12px] text-muted hover:bg-sunken hover:text-ink">
+                              <span className="flex -space-x-1" aria-hidden="true">
+                                <span className="size-2.5 rounded-full bg-[#f3c995] ring-2 ring-surface" />
+                                <span className="size-2.5 rounded-full bg-[#bcd3e8] ring-2 ring-surface" />
+                                <span className="size-2.5 rounded-full bg-brand-200 ring-2 ring-surface" />
+                              </span>
+                              Key
+                            </button>
+                          )}
+                        >
+                          <MarkLegend />
+                        </Popover>
+                      </div>
+                      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4 scrollbar-thin" data-testid="sheet-transcript">
+                        <ul className="space-y-3.5" data-testid="transcript">
+                          {transcript.map((s, i) => (
+                            <TranscriptLine key={s.id} seg={s} index={i + 1} consultationId={c.id} editable={!busy} byIndex={(id) => indexOf.get(id)} />
+                          ))}
+                          {(phase === 'demo' || listening) && (
+                            <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn('flex items-end gap-2.5', speaker === 'Doctor' || phase === 'demo' ? 'flex-row' : 'flex-row-reverse')} data-testid="live-caption">
+                              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-muted">{phase === 'demo' ? '…' : speaker === 'Doctor' ? 'Dr' : 'Pt'}</span>
+                              <p className="max-w-[82%] rounded-2xl bg-sunken px-4 py-2.5 text-[15px] italic leading-relaxed text-muted">
+                                {speech.interim && listening ? speech.interim : ''}
+                                <span className="ml-1 inline-flex gap-0.5 align-middle" aria-hidden="true">
+                                  {[0, 1, 2].map((d) => (
+                                    <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted/60" style={{ animationDelay: `${d * 120}ms` }} />
+                                  ))}
+                                </span>
+                              </p>
+                            </motion.li>
+                          )}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </motion.aside>
+              )}
+            </AnimatePresence>
+          </div>
         </div>,
         document.body,
       )}
 
-      {/* ---------- Overlays ---------- */}
-      <Sheet className="top-[76px] bottom-24" open={historyOpen && !busy} onClose={() => setHistoryOpen(false)} side="left" title="History & medication" icon={<History className="size-4" />} testId="sheet-history">
-        <PatientContextPanel patient={patient} db={db} className="rounded-none border-0 bg-transparent" />
-      </Sheet>
-
-      <Sheet className="top-[76px] bottom-24"
-        open={right === 'ask' && !busy}
-        onClose={() => setRight(undefined)}
-        side="right"
-        title="Ask first"
-        icon={<MessageCircleQuestion className="size-4" />}
-        testId="sheet-ask"
-      >
-        <AskFirst
-          bare
-          screens={screens}
-          followUps={questions}
-          storageKey={`cura.asked.${c.id}`}
-          onSource={(ref) => window.open(`/app/patients/${patient.id}?focus=${encodeURIComponent(ref)}`, '_blank', 'noopener')}
-        />
-      </Sheet>
-
-      <Sheet
-        open={right === 'transcript' && !busy}
-        onClose={() => setRight(undefined)}
-        side="right"
-        title="Transcript"
-        icon={<MessagesSquare className="size-4" />}
-        className="top-[76px] bottom-24 sm:w-[min(500px,calc(100vw-2rem))]"
-        testId="sheet-transcript"
-        meta={
-          <Popover
-            label="Colour key"
-            align="end"
-            trigger={({ open, toggle, id }) => (
-              <button onClick={toggle} aria-expanded={open} aria-controls={id} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12px] text-muted hover:bg-sunken hover:text-ink">
-                <span className="flex -space-x-1" aria-hidden="true">
-                  <span className="size-2.5 rounded-full bg-[#f3c995] ring-2 ring-surface" />
-                  <span className="size-2.5 rounded-full bg-[#bcd3e8] ring-2 ring-surface" />
-                  <span className="size-2.5 rounded-full bg-brand-200 ring-2 ring-surface" />
-                </span>
-                Key
-              </button>
-            )}
-          >
-            <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-muted">What the colours mean</div>
-            <MarkLegend />
-          </Popover>
-        }
-      >
-        <div ref={scrollRef} className="h-full overflow-y-auto px-4 pb-6 pt-4 scrollbar-thin">
-          {hasDemoLines && (
-            <div className="mb-3 flex items-center gap-2 rounded-lg border border-dashed border-warn-line bg-warn-bg px-3 py-1.5 text-[12px] text-warn">
-              <FlaskConical className="size-3.5 shrink-0" /> Demo text from a sample consultation. No audio was recorded.
-            </div>
-          )}
-          {transcript.length === 0 && !speech.interim ? (
-            <div className="flex flex-col items-center py-10 text-center">
-              <p className="text-[13.5px] text-muted">The conversation appears here as you talk. Try saying:</p>
-              <ul className="mt-3 flex flex-wrap justify-center gap-2">
-                {SPEAKING_PROMPTS.map((p) => (
-                  <li key={p} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink-2">
-                    “{p}”
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-[12px] text-faint">Voice commands: {COMMAND_EXAMPLES.map((x) => `“${x}”`).join(' · ')}</p>
-            </div>
-          ) : (
-            <ul className="space-y-3.5" data-testid="transcript">
-              {transcript.map((s, i) => (
-                <TranscriptLine key={s.id} seg={s} index={i + 1} consultationId={c.id} editable={!busy} byIndex={(id) => indexOf.get(id)} />
-              ))}
-              {(phase === 'demo' || (speech.interim && listening)) && (
-                <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn('flex items-end gap-2.5', speaker === 'Doctor' || phase === 'demo' ? 'flex-row' : 'flex-row-reverse')}>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-muted">{phase === 'demo' ? '…' : speaker === 'Doctor' ? 'Dr' : 'Pt'}</span>
-                  <p className="max-w-[82%] rounded-2xl bg-sunken px-4 py-2.5 text-[15px] italic leading-relaxed text-muted">
-                    {speech.interim && listening ? speech.interim : ''}
-                    <span className="ml-1 inline-flex gap-0.5 align-middle" aria-hidden="true">
-                      {[0, 1, 2].map((d) => (
-                        <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted/60" style={{ animationDelay: `${d * 120}ms` }} />
-                      ))}
-                    </span>
-                  </p>
-                </motion.li>
-              )}
-            </ul>
-          )}
-        </div>
-      </Sheet>
-
-      <Sheet className="top-[76px] bottom-24" open={right === 'insights' && !busy} onClose={() => setRight(undefined)} side="right" title="Picked up so far" icon={<Sparkles className="size-4" />} meta={<span className="text-[11.5px] text-muted">for the note</span>} testId="sheet-insights">
-        <div className="px-5 py-2">
-          <LiveInsights transcript={transcript} patient={patient} db={db} />
-        </div>
-      </Sheet>
+      {/* ---------- Phones: the same panels as overlays ---------- */}
+      {(['history', 'ask', 'insights'] as Panel[]).map((p) => (
+        <Sheet key={p} className="top-[76px] bottom-24" open={!isWide && panel === p && !busy} onClose={() => setPanel(undefined)} side="left" title={PANELS[p].title} icon={PANELS[p].icon} testId={`sheet-${p}`}>
+          {panelBody(p)}
+        </Sheet>
+      ))}
 
       <ReportViewer report={viewing} db={db} viaVoice={openReport?.voice} onClose={() => setOpenReport(undefined)} />
       <DiscardDialog open={discardOpen} onClose={() => setDiscardOpen(false)} c={c} patient={patient} />
@@ -635,32 +646,11 @@ function SpeakerToggle({ speaker, onChange }: { speaker: Speaker; onChange: (s: 
           {speaker === s && <motion.span layoutId="speaker-pill" className="absolute inset-0 rounded-full bg-surface shadow-hairline" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
           <span className="relative inline-flex items-center gap-1.5">
             {s === 'Doctor' ? <Stethoscope className="size-3.5" /> : <UserRound className="size-3.5" />}
-            {s} speaking
+            {s}
           </span>
         </button>
       ))}
     </div>
-  )
-}
-
-function Caption({ who, children, interim, onClick }: { who: TranscriptSegment['speaker']; children: ReactNode; interim?: boolean; onClick?: () => void }) {
-  return (
-    <motion.button
-      type="button"
-      layout
-      onClick={onClick}
-      disabled={!onClick}
-      initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="group flex max-w-full flex-col items-center text-center enabled:cursor-pointer"
-      title={onClick ? 'Open the full transcript' : undefined}
-      data-testid="live-caption"
-    >
-      <span className={cn('mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]', who === 'Doctor' ? 'text-brand-700' : 'text-[#9a6a1c]')}>{who}</span>
-      <span className={cn('line-clamp-2 text-[18px] leading-relaxed', interim ? 'italic text-muted' : 'text-ink group-enabled:group-hover:text-ink-2')}>{children}</span>
-    </motion.button>
   )
 }
 

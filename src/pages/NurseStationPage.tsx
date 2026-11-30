@@ -94,7 +94,7 @@ export function NurseStationPage() {
             >
               <CheckCircle2 className="size-5 shrink-0" />
               <span>
-                <span className="font-semibold">{sent.title}</span> sent to the doctor at {formatTime(sent.at)}. It is on their screen now.
+                <span className="font-semibold">{sent.title}</span> sent at {formatTime(sent.at)}
               </span>
             </motion.div>
           )}
@@ -104,9 +104,6 @@ export function NurseStationPage() {
           <div className="rounded-xl border border-line bg-surface px-6 py-10 text-center">
             <Stethoscope className="mx-auto size-6 text-muted" />
             <h1 className="mt-3 text-[17px] font-semibold">No consultation in progress</h1>
-            <p className="mx-auto mt-1 max-w-sm text-[14px] text-muted">
-              When the doctor starts a consultation, the patient appears here so you can hand over their reports.
-            </p>
             <Link to="/app" className="mt-4 inline-block text-[13.5px] font-medium text-brand-700 hover:underline">
               Open the doctor’s workspace
             </Link>
@@ -141,7 +138,6 @@ export function NurseStationPage() {
 
             <section className="rounded-xl border border-line bg-surface p-5">
               <h1 className="text-[16px] font-semibold">Hand over a report for {patient.name}</h1>
-              <p className="mt-0.5 text-[13px] text-muted">Tests asked for at the last visit or in this consultation are listed first.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {[...new Set([...pending, ...INVESTIGATIONS.map((i) => i.label)])]
                   .filter((t) => SAMPLE_RESULTS[t])

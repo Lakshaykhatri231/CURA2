@@ -20,7 +20,7 @@ export function ConsultationPage({ notes = false }: { notes?: boolean }) {
       <EmptyState
         icon={Stethoscope}
         title="Consultation not found"
-        body="It may have been discarded, or the demo data was reset."
+       
         action={
           <Link to="/app/consultations/new" className={buttonVariants({ size: 'sm' })}>
             Start a new consultation

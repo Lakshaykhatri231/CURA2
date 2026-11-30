@@ -56,7 +56,7 @@ function Meds({ meds }: { meds: Medication[] }) {
 
 function ConsultationBody({ id, db }: { id: string; db: CuraDB }) {
   const c = db.consultations.find((x) => x.id === id)
-  if (!c) return <p className="p-5 text-[13.5px] text-muted">This consultation is no longer on record.</p>
+  if (!c) return <p className="p-5 text-[13.5px] text-muted">Not found</p>
   const rx = c.prescriptionId ? db.prescriptions.find((p) => p.id === c.prescriptionId) : undefined
   return (
     <div className="space-y-6 p-5">
@@ -122,7 +122,7 @@ function ConsultationBody({ id, db }: { id: string; db: CuraDB }) {
 
 function PrescriptionBody({ id, db }: { id: string; db: CuraDB }) {
   const rx = db.prescriptions.find((x) => x.id === id)
-  if (!rx) return <p className="p-5 text-[13.5px] text-muted">This prescription is no longer on record.</p>
+  if (!rx) return <p className="p-5 text-[13.5px] text-muted">Not found</p>
   return (
     <div className="space-y-6 p-5">
       <div>
@@ -157,7 +157,7 @@ function PrescriptionBody({ id, db }: { id: string; db: CuraDB }) {
 
 function VitalsBody({ id, db }: { id: string; db: CuraDB }) {
   const v = db.vitals.find((x) => x.id === id)
-  if (!v) return <p className="p-5 text-[13.5px] text-muted">These vitals are no longer on record.</p>
+  if (!v) return <p className="p-5 text-[13.5px] text-muted">Not found</p>
   const rows: [string, string | undefined][] = [
     ['Blood pressure', v.systolic ? `${v.systolic}/${v.diastolic} mmHg` : undefined],
     ['Pulse', v.pulse ? `${v.pulse} /min` : undefined],

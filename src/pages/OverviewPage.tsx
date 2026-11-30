@@ -7,7 +7,7 @@ import { PatientAvatar } from '@/components/PatientAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/EmptyState'
-import { QueuePanel } from '@/components/queue/QueuePanel'
+import { QueueBoard } from '@/components/queue/QueueBoard'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatLongToday, formatShortDate, greeting, relativeDays } from '@/utils/dates'
 import { consultationHref, STATUS_LABEL } from '@/utils/consultation'
@@ -76,7 +76,7 @@ export function OverviewPage() {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && results[0]) navigate(`/app/patients/${results[0].id}`)
           }}
-          placeholder="Search patients by name, ID or condition"
+          placeholder="Search patients"
           className="h-14 w-full rounded-xl border border-line bg-surface pl-12 pr-4 text-[15.5px] shadow-soft placeholder:text-faint focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100"
           autoComplete="off"
         />
@@ -102,7 +102,7 @@ export function OverviewPage() {
         )}
       </div>
 
-      <QueuePanel db={db} />
+      <QueueBoard />
 
       {/* Metrics */}
       <dl className="grid grid-cols-2 gap-y-6 rounded-xl border border-line bg-surface py-5 md:grid-cols-4">
@@ -126,7 +126,7 @@ export function OverviewPage() {
         </Link>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold">Recent patients</h2>

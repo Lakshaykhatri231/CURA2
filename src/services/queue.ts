@@ -18,14 +18,64 @@ export function queueEntryFor(db: CuraDB, patientId: string) {
   return db.queue.find((q) => q.patientId === patientId && q.status !== 'done' && q.status !== 'skipped')
 }
 
+/** Seconds until the next call, honouring demo speed. */
+export function callDelaySeconds(db: CuraDB = getDB()) {
+  return db.queueDemoSpeed ? 5 : CALL_DELAY_SECONDS
+}
+
+/** The patient in the room: the one in consultation, else the last call if that patient is still on the way. */
+export function roomEntry(db: CuraDB): QueueEntry | undefined {
+  return db.queue.find((q) => q.status === 'in-consultation') ?? db.queue.find((q) => q.status === 'called' && q.token === db.lastCall?.token)
+}
+
+/** Start the countdown to the next call (held, not running, while the queue is paused). */
+function startCountdown(afterConsultationId?: string) {
+  const db = getDB()
+  if (!nextWaiting(db)) return
+  const ms = callDelaySeconds(db) * 1000
+  actions.setPendingCall(
+    db.queuePaused
+      ? { dueAt: new Date(Date.now() + ms).toISOString(), afterConsultationId, pausedRemaining: ms }
+      : { dueAt: new Date(Date.now() + ms).toISOString(), afterConsultationId },
+  )
+}
+
 /** Consultation ended: the patient leaves, and the next one is called after a short delay. */
 export function scheduleNextCall(consultationId: string) {
   const db = getDB()
   const c = db.consultations.find((x) => x.id === consultationId)
   const entry = c && queueEntryFor(db, c.patientId)
-  if (entry) actions.patchQueueEntry(entry.token, { status: 'done', consultationId })
-  if (!nextWaiting(getDB())) return
-  actions.setPendingCall({ dueAt: new Date(Date.now() + CALL_DELAY_SECONDS * 1000).toISOString(), afterConsultationId: consultationId })
+  if (entry) actions.patchQueueEntry(entry.token, { status: 'done', consultationId, completedAt: new Date().toISOString() })
+  // Someone else is already in the room (called from the queue meanwhile): no automatic call
+  if (roomEntry(getDB())) return
+  startCountdown(consultationId)
+}
+
+/** "End consultation" on the queue board: the room is freed and the countdown starts. */
+export function completeRoom() {
+  const entry = roomEntry(getDB())
+  if (entry) actions.patchQueueEntry(entry.token, { status: 'done', completedAt: new Date().toISOString() })
+  startCountdown(entry?.consultationId)
+}
+
+export function pauseQueue() {
+  const p = getDB().pendingCall
+  actions.setQueueFlags(
+    { queuePaused: true, queueDemoSpeed: getDB().queueDemoSpeed },
+    p && p.pausedRemaining === undefined ? { ...p, pausedRemaining: Math.max(0, new Date(p.dueAt).getTime() - Date.now()) } : undefined,
+  )
+}
+
+export function resumeQueue() {
+  const p = getDB().pendingCall
+  actions.setQueueFlags(
+    { queuePaused: false, queueDemoSpeed: getDB().queueDemoSpeed },
+    p && p.pausedRemaining !== undefined ? { dueAt: new Date(Date.now() + p.pausedRemaining).toISOString(), afterConsultationId: p.afterConsultationId } : undefined,
+  )
+}
+
+export function setDemoSpeed(on: boolean) {
+  actions.setQueueFlags({ queuePaused: getDB().queuePaused, queueDemoSpeed: on })
 }
 
 export function pauseNextCall() {
@@ -62,8 +112,10 @@ export function callNext(): CallEvent | undefined {
     room: OPD_ROOM,
     at: now,
   }
-  // A previously called patient who has not come in yet stays "called" (late arrivals can still be seen)
-  const queue = db.queue.map((q) => (q.token === next.token ? { ...q, status: 'called' as const, calledAt: now } : q))
+  // Whoever was in consultation is done; a called patient who never came in stays "called" (late arrivals can still be seen)
+  const queue = db.queue.map((q) =>
+    q.token === next.token ? { ...q, status: 'called' as const, calledAt: now } : q.status === 'in-consultation' ? { ...q, status: 'done' as const, completedAt: now } : q,
+  )
   actions.recordCall(call, queue)
   broadcastCall(call)
   return call
@@ -78,7 +130,7 @@ export function startFromQueue(entry: QueueEntry) {
 }
 
 export function skipEntry(token: number) {
-  actions.patchQueueEntry(token, { status: 'skipped' })
+  actions.patchQueueEntry(token, { status: 'skipped', calledAt: new Date().toISOString() })
 }
 
 export function addWalkIn(patientId: string, visitReason = 'Walk-in') {
@@ -86,4 +138,5 @@ export function addWalkIn(patientId: string, visitReason = 'Walk-in') {
   if (queueEntryFor(db, patientId)) return
   const token = Math.max(20, ...db.queue.map((q) => q.token)) + 1
   actions.setQueue([...db.queue, { token, patientId, status: 'waiting', arrivedAt: new Date().toISOString(), visitReason }])
+  return token
 }

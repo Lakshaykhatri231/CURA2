@@ -135,7 +135,7 @@ export function AppLayout() {
           </motion.div>
         </main>
 
-        <Dialog open={keysOpen} onClose={() => setKeysOpen(false)} title="Keyboard shortcuts" description="For hands-busy moments. A foot pedal or clicker that sends these keys works too.">
+        <Dialog open={keysOpen} onClose={() => setKeysOpen(false)} title="Keyboard shortcuts">
           <ul className="divide-y divide-line">
             {SHORTCUTS.map((k) => (
               <li key={k.label} className="flex items-center justify-between gap-4 py-2.5 text-[13.5px]">
@@ -158,7 +158,7 @@ export function AppLayout() {
           open={resetOpen}
           onClose={() => setResetOpen(false)}
           title="Reset demo data?"
-          description="This restores the five fictional patients and removes every consultation, prescription and patient added in this browser."
+          description="Everything added in this browser is removed."
           footer={
             <>
               <Button variant="secondary" onClick={() => setResetOpen(false)}>

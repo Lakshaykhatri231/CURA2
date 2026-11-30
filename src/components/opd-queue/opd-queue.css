@@ -1,0 +1,94 @@
+/*
+ * OPD queue: Cura's design tokens + the component classes the queue uses.
+ * Tailwind CSS v4. Import this AFTER `@import "tailwindcss";` in your main stylesheet:
+ *   @import "tailwindcss";
+ *   @import "./opd-queue/opd-queue.css";
+ * Fonts (npm i @fontsource-variable/hanken-grotesk @fontsource-variable/newsreader @fontsource-variable/jetbrains-mono)
+ * and import them once in your entry file.
+ */
+
+/* Integration note (Cura app): the kit's tokens that share a name with the app's own theme
+   (canvas, line, ink, night, display/mono fonts, lift shadow, ease-in/out) are set on `.opdq`
+   below instead of in @theme, so the queue keeps the kit's exact values and the rest of the app
+   keeps its own. The tokens only the queue uses stay in @theme so their utilities exist. */
+@theme {
+  --color-sheet: #fbfaf7;
+  --color-band: #eeebe2;
+  --color-quiet: #525e59;
+  --color-pine: #1d5444;
+  --color-pine-deep: #173f34;
+  --color-pine-soft: #e1ece6;
+  --color-pine-light: #9fc4b4;
+  --color-voice: #b07508;
+  --color-voice-ink: #865600;
+  --color-voice-soft: #f8ebcc;
+  --color-voice-bright: #ecbd5c;
+  --color-slate: #384a78;
+  --color-slate-soft: #e5e8f2;
+  --color-clay: #a2331f;
+  --color-clay-soft: #f7e1db;
+  --color-night-2: #13221e;
+  --color-night-3: #1b2e29;
+  --color-mist: #ece9e0;
+  --color-mist-2: #aab5af;
+  --color-leaf-700: #25683a;
+  --color-leaf-100: #e2f0e4;
+  --color-leaf-400: #5cc98a;
+}
+
+.opdq {
+  --color-canvas: #f6f4ee;
+  --color-line: #e2ddd0;
+  --color-line-strong: #cdc6b5;
+  --color-ink: #121d1a;
+  --color-ink-2: #34413c;
+  --color-night: #0c1714;
+
+  --font-display: "Newsreader Variable", "Noto Sans Devanagari Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-settle: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-in: cubic-bezier(0.32, 0, 0.67, 0);
+  --ease-move: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --shadow-sheet: 0 1px 0 rgb(18 29 26 / 0.04), 0 1px 2px rgb(18 29 26 / 0.05), 0 12px 32px -12px rgb(18 29 26 / 0.16);
+  --shadow-lift: 0 1px 2px rgb(18 29 26 / 0.06), 0 24px 60px -20px rgb(18 29 26 / 0.28);
+}
+
+@layer base {
+  /* The queue's own text setting (Cura's body), scoped so it doesn't restyle the host app. */
+  .opdq { color: var(--color-ink); font-family: "Hanken Grotesk Variable", "Noto Sans Devanagari Variable", system-ui, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-feature-settings: "ss01", "cv11"; }
+  .opdq h1, .opdq h2 { text-wrap: balance; }
+  .opdq :focus-visible { outline: 2px solid var(--focus, var(--color-pine)); outline-offset: 2px; box-shadow: 0 0 0 5px var(--focus-halo, rgb(251 250 247 / 0.9)); border-radius: 6px; }
+  .opdq .dark-band, .opdq.dark-band { --focus: var(--color-voice-bright); --focus-halo: rgb(12 23 20 / 0.9); }
+}
+
+@layer components {
+  .opdq .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  .opdq .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 600; font-size: 14px; letter-spacing: -0.005em; white-space: nowrap; transition: background-color 140ms var(--ease-settle), color 140ms var(--ease-settle), border-color 140ms var(--ease-settle), transform 100ms var(--ease-settle), box-shadow 140ms; cursor: pointer; user-select: none; }
+  .opdq .btn:active:not(:disabled) { transform: scale(0.98); }
+  .opdq .btn:disabled { cursor: not-allowed; }
+  .opdq .btn-primary { background: var(--color-pine); color: var(--color-sheet); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(18 29 26 / 0.2); }
+  .opdq .btn-primary:hover:not(:disabled) { background: var(--color-pine-deep); }
+  .opdq .btn-primary:disabled { background: var(--color-line-strong); color: var(--color-ink-2); box-shadow: none; }
+  .opdq .btn-secondary { background: var(--color-sheet); color: var(--color-ink); border: 1px solid var(--color-line-strong); }
+  .opdq .btn-secondary:hover:not(:disabled) { border-color: var(--color-ink-2); }
+  .opdq .btn-quiet { color: var(--color-ink-2); padding: 0 10px; }
+  .opdq .btn-quiet:hover:not(:disabled) { background: var(--color-band); color: var(--color-ink); }
+  .opdq .btn-lg { min-height: 48px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
+  .opdq .btn-sm { min-height: 32px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+
+  .opdq .kicker { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-quiet); }
+  .opdq .hair { border-color: var(--color-line); }
+  .opdq .mono { font-family: var(--font-mono); font-feature-settings: "zero"; font-variant-numeric: tabular-nums; }
+  .opdq .num { font-variant-numeric: tabular-nums; }
+  .opdq .kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line-strong); border-bottom-width: 2px; font: 600 11px/1 var(--font-mono); color: var(--color-ink-2); background: var(--color-sheet); }
+  .opdq .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+}
+
+/* Phones: primary-size buttons get a 44 px target. */
+@media (max-width: 640px) {
+  .opdq .btn:not(.btn-sm) { min-height: 44px; }
+}

@@ -24,6 +24,7 @@ export const SHORTCUTS: { keys: string[]; label: string; where: string }[] = [
   { keys: ['P'], label: 'Patient is speaking', where: 'Consultation' },
   { keys: ['Esc'], label: 'Close the open report', where: 'Consultation' },
   { keys: ['N'], label: 'Bring the next patient in', where: 'Anywhere in the workspace' },
+  { keys: ['Ctrl/⌘', 'Shift', 'B'], label: 'Bring the next patient in, even while typing', where: 'Anywhere in the workspace' },
   { keys: ['?'], label: 'Show these shortcuts', where: 'Anywhere in the workspace' },
 ]
 

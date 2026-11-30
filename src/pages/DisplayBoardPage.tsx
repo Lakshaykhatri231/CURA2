@@ -118,7 +118,7 @@ export function DisplayBoardPage() {
               </motion.div>
             ) : (
               <motion.div key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative mt-6 text-[28px] text-brand-100">
-                Please wait. Your token will be called shortly.
+                Please wait
               </motion.div>
             )}
           </AnimatePresence>
@@ -127,7 +127,7 @@ export function DisplayBoardPage() {
         <section className="flex flex-col rounded-3xl bg-white/[0.06] p-8">
           <div className="text-[15px] font-semibold uppercase tracking-[0.2em] text-brand-200">Next in line</div>
           <ol className="mt-5 flex-1 space-y-3">
-            {upcoming.length === 0 && <li className="text-[20px] text-brand-200/80">No one else is waiting.</li>}
+            {upcoming.length === 0 && <li className="text-[20px] text-brand-200/80">No one waiting</li>}
             {upcoming.map((q) => {
               const p = db.patients.find((x) => x.id === q.patientId)
               return (
@@ -139,7 +139,6 @@ export function DisplayBoardPage() {
               )
             })}
           </ol>
-          <div className="mt-6 text-[14px] leading-relaxed text-brand-200/80">Keep your OPD slip ready. Reports can be given to the nurse at the desk.</div>
         </section>
       </main>
 

@@ -239,7 +239,6 @@ export function NotesReview({ c, patient, db, readOnly = false }: { c: Consultat
               <RxSheet rx={rx} patient={patient} date={rxDate} status={rxStatus} />
             </div>
           </button>
-          {!readOnly && <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted">Written from the Treatment plan and Follow-up sections. It changes as you edit the note, and you can still change it on the next step.</p>}
         </aside>
       </div>
 
@@ -289,7 +288,7 @@ export function NotesReview({ c, patient, db, readOnly = false }: { c: Consultat
         open={backOpen}
         onClose={() => setBackOpen(false)}
         title="Add more to the transcript?"
-        description="You’ll return to live capture. When you end the consultation again, the note is regenerated from the full transcript, and edits you made here will be replaced."
+        description="The note is rewritten when you end again. Edits here are lost."
         footer={
           <>
             <Button variant="secondary" onClick={() => setBackOpen(false)}>

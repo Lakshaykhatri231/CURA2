@@ -4,6 +4,8 @@
 @import '@fontsource-variable/hanken-grotesk';
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource/mrs-saint-delafield';
+@import '@fontsource-variable/newsreader';
+@import '../components/opd-queue/opd-queue.css';
 
 /* ---------------------------------------------------------------------------
    Cura design tokens
@@ -422,21 +424,11 @@ mark.tm-good {
 }
 
 /* On the live consultation screen the queue's docks sit above its own dock */
-body:has([data-testid='live-stage']) :is([data-testid='next-countdown'], [data-testid='on-the-way']) {
+body:has([data-testid='live-stage']) [data-testid='next-countdown'] {
   bottom: 5.75rem;
 }
 
-/* ---------- OPD queue: dark green deck with a neon accent ---------- */
-@property --q-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@keyframes q-spin {
-  to {
-    --q-angle: 360deg;
-  }
-}
+/* Breathing glow on the idle mic */
 @keyframes q-breathe {
   0%,
   100% {
@@ -446,91 +438,6 @@ body:has([data-testid='live-stage']) :is([data-testid='next-countdown'], [data-t
     opacity: 1;
   }
 }
-@keyframes q-scan {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(100%);
-  }
-}
-.q-deck {
-  background-color: var(--color-night);
-  background-image:
-    radial-gradient(60% 80% at 50% 0%, rgb(93 255 180 / 0.1), transparent 60%),
-    radial-gradient(40% 60% at 100% 100%, rgb(47 109 88 / 0.35), transparent 70%),
-    linear-gradient(rgb(93 255 180 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(93 255 180 / 0.035) 1px, transparent 1px);
-  background-size: auto, auto, 32px 32px, 32px 32px;
-}
-.q-card {
-  background:
-    linear-gradient(160deg, rgb(255 255 255 / 0.06), transparent 40%),
-    linear-gradient(180deg, #0f2e24, #0a221b);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07),
-    0 0 0 1px rgb(93 255 180 / 0.1),
-    0 30px 60px -30px rgb(0 0 0 / 0.7);
-}
-/* The live card: a neon line runs round its edge */
-.q-live {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(70% 60% at 50% 0%, rgb(93 255 180 / 0.16), transparent 70%),
-    linear-gradient(180deg, #12392c, #0b261e);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 0 0 1px rgb(93 255 180 / 0.25),
-    0 0 60px -10px rgb(93 255 180 / 0.35),
-    0 40px 80px -30px rgb(0 0 0 / 0.8);
-}
-.q-live::before {
-  content: '';
-  position: absolute;
-  inset: -1.5px;
-  z-index: -1;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: conic-gradient(from var(--q-angle), transparent 0 55%, rgb(93 255 180 / 0.2) 65%, var(--color-neon) 78%, transparent 92%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: q-spin 5s linear infinite;
-}
-.q-live::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(180deg, transparent, rgb(93 255 180 / 0.06) 50%, transparent);
-  animation: q-scan 4.5s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-.q-glow-text {
-  color: #effff7;
-  text-shadow:
-    0 0 18px rgb(93 255 180 / 0.55),
-    0 0 46px rgb(93 255 180 / 0.25);
-}
-.q-outline-text {
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgb(93 255 180 / 0.55);
-}
-.q-breathe {
-  animation: q-breathe 2.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .q-live::before,
-  .q-live::after,
-  .q-breathe {
-    animation: none;
-  }
-}
-
 /* ---------- Evidence: a fact in the note, traced to its source ---------- */
 .ev-mark {
   display: inline;

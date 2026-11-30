@@ -85,6 +85,8 @@ export function useDB(): CuraDB {
 }
 
 export const getDB = load
+/** Listen for any write to the record store (also from other tabs). */
+export const subscribeDB = subscribe
 
 /* ---------- selectors (pure) ---------- */
 
@@ -219,6 +221,9 @@ export const actions = {
   },
   setPendingCall(pendingCall: PendingCall | undefined) {
     commit((db) => ({ ...db, pendingCall }))
+  },
+  setQueueFlags(flags: Pick<CuraDB, 'queuePaused' | 'queueDemoSpeed'>, pendingCall?: PendingCall | null) {
+    commit((db) => ({ ...db, ...flags, ...(pendingCall !== undefined ? { pendingCall: pendingCall ?? undefined } : {}) }))
   },
   recordCall(call: CallEvent, queue: QueueEntry[]) {
     commit((db) => ({ ...db, lastCall: call, pendingCall: undefined, queue }))

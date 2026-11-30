@@ -57,7 +57,7 @@ export function AddPatientDialog({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={onClose}
       title="Add patient"
-      description="Creates a new record in this browser's demo data."
+     
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -107,11 +107,11 @@ export function AddPatientDialog({ open, onClose }: { open: boolean; onClose: ()
         </div>
         <div className="col-span-6">
           <Label htmlFor="ap-cond">Existing conditions</Label>
-          <Input id="ap-cond" value={form.conditions} onChange={set('conditions')} placeholder="Comma-separated, e.g. Asthma, Hypertension" />
+          <Input id="ap-cond" value={form.conditions} onChange={set('conditions')} placeholder="Asthma, Hypertension" />
         </div>
         <div className="col-span-6">
           <Label htmlFor="ap-all">Known allergies</Label>
-          <Input id="ap-all" value={form.allergies} onChange={set('allergies')} placeholder="Comma-separated. Leave empty if none known" />
+          <Input id="ap-all" value={form.allergies} onChange={set('allergies')} placeholder="None known" />
         </div>
       </form>
     </Dialog>

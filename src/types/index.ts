@@ -223,6 +223,7 @@ export interface QueueEntry {
   status: QueueStatus
   arrivedAt: string
   calledAt?: string
+  completedAt?: string
   consultationId?: string
   visitReason: string
 }
@@ -270,6 +271,10 @@ export interface CuraDB {
   queue: QueueEntry[]
   pendingCall?: PendingCall
   lastCall?: CallEvent
+  /** No one is called automatically while the queue is paused */
+  queuePaused?: boolean
+  /** Demo speed: 5 s between ending a consultation and the next call */
+  queueDemoSpeed?: boolean
   syncLog: SyncRecord[]
 }
 

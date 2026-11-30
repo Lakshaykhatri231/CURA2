@@ -180,7 +180,7 @@ export function PrescriptionReviewPage() {
     approvingRef.current = true
     actions.approvePrescription(rx.id, final)
     setApproveOpen(false)
-    toast({ tone: 'ok', title: 'Prescription approved and saved', body: `Added to ${patient.name}’s record.` })
+    toast({ tone: 'ok', title: 'Prescription approved' })
     navigate(`/app/prescriptions/${rx.id}?approved=1`)
   }
 
@@ -231,7 +231,7 @@ export function PrescriptionReviewPage() {
                 {editing ? (
                   <div>
                     <Label htmlFor="rx-dx">Diagnosis</Label>
-                    <Input id="rx-dx" value={rx.diagnosis} onChange={(e) => setField('diagnosis', e.target.value)} placeholder="Provisional diagnosis or assessment" className={cn('bg-white/70', diagnosisMissing && 'border-dashed border-alert-line bg-alert-bg/30')} />
+                    <Input id="rx-dx" value={rx.diagnosis} onChange={(e) => setField('diagnosis', e.target.value)} placeholder="Diagnosis" className={cn('bg-white/70', diagnosisMissing && 'border-dashed border-alert-line bg-alert-bg/30')} />
                   </div>
                 ) : diagnosisMissing ? (
                   <FlagLine level="missing" message="No diagnosis was dictated. Cura does not infer one. Add it in Edit." />
@@ -275,7 +275,7 @@ export function PrescriptionReviewPage() {
           >
             {rx.medications.length === 0 ? (
               <div className="rounded-lg border border-dashed border-line-strong px-4 py-8 text-center">
-                <p className="text-[14px] text-ink-2">No medicines were dictated in this consultation.</p>
+                <p className="text-[14px] text-ink-2">No medicines</p>
                 <Button variant="secondary" size="sm" className="mt-3" onClick={addMed}>
                   <Plus /> Add a medicine
                 </Button>
@@ -467,7 +467,7 @@ export function PrescriptionReviewPage() {
         open={backOpen}
         onClose={() => setBackOpen(false)}
         title="Return to clinical notes?"
-        description="The prescription draft will be rebuilt from the notes when you continue, so edits made here will be replaced."
+        description="Edits here will be replaced."
         footer={
           <>
             <Button variant="secondary" onClick={() => setBackOpen(false)}>

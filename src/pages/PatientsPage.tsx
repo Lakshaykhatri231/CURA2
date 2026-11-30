@@ -61,7 +61,7 @@ export function PatientsPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search name, ID, condition or allergy"
+            placeholder="Search patients"
             className="field h-10 pl-9"
             aria-label="Search patients"
           />

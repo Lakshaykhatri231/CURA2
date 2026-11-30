@@ -236,7 +236,7 @@ export function RxSheet({
       }
     >
       <div aria-label="Medications">
-        {rx.medications.length === 0 && <p className="py-4 text-[14px] text-muted">No medicines were prescribed.</p>}
+        {rx.medications.length === 0 && <p className="py-4 text-[14px] text-muted">No medicines</p>}
         {rx.medications.map((m, i) => {
           const miss = (f: string) => status === 'draft' && (m.flags ?? []).some((x) => x.field === f && x.level === 'missing')
           return (

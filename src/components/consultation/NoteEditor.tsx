@@ -76,7 +76,7 @@ export function NoteEditor({
           <SectionBody s={s} readOnly={readOnly} onChange={(v) => onChange(s.key, v)} onCite={onCite} line={line} onHover={onHoverEvidence} />
           <SectionHint s={s} />
           {s.evidence && !s.evidence.length && s.content.trim() && s.provenance !== 'edited' && (
-            <p className="mt-2 text-[11.5px] text-faint">No citation: written by the doctor.</p>
+            <p className="mt-2 text-[11.5px] text-faint">Written by the doctor</p>
           )}
         </section>
       ))}

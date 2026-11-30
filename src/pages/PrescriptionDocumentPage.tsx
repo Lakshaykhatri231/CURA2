@@ -40,7 +40,6 @@ export function PrescriptionDocumentPage() {
       <EmptyState
         icon={FileWarning}
         title="This prescription is still a draft"
-        body="A prescription becomes final only after the doctor approves it."
         action={
           rx.consultationId ? (
             <Link to={`/app/consultations/${rx.consultationId}/prescription`} className={buttonVariants({ size: 'sm' })}>
@@ -61,7 +60,7 @@ export function PrescriptionDocumentPage() {
       downloadPrescriptionPdf(rx, patient)
       toast({ tone: 'ok', title: 'PDF downloaded', body: `${rx.id}.pdf` })
     } catch {
-      toast({ tone: 'warn', title: 'Could not create the PDF', body: 'Use Print Prescription and choose “Save as PDF”.' })
+      toast({ tone: 'warn', title: 'Could not create the PDF', body: 'Print, then Save as PDF.' })
     }
   }
 

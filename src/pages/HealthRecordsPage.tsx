@@ -85,7 +85,7 @@ export function HealthRecordsPage() {
 
       {log.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface">
-          <EmptyState icon={Landmark} title="Nothing synced yet" body="Approve a prescription, or have the nurse send a report, and it appears here." />
+          <EmptyState icon={Landmark} title="Nothing synced yet" />
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
@@ -137,7 +137,7 @@ export function HealthRecordsPage() {
         </div>
       )}
 
-      <Dialog open={!!open} onClose={() => setOpen(undefined)} title={open ? `FHIR bundle · ${open.bundleId}` : ''} description="What would be shared with the patient’s health record (simulated)." className="max-w-3xl">
+      <Dialog open={!!open} onClose={() => setOpen(undefined)} title={open ? `FHIR bundle · ${open.bundleId}` : ''} className="max-w-3xl">
         {open && (
           <dl className="mb-3 grid gap-2 text-[12px] sm:grid-cols-2">
             <div className="rounded-lg bg-paper px-3 py-2">

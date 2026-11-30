@@ -64,7 +64,7 @@ export function DiscardDialog({ open, onClose, c, patient }: { open: boolean; on
       open={open}
       onClose={onClose}
       title="Discard this consultation?"
-      description="The transcript, notes and any prescription draft will be deleted. Nothing is added to the patient record."
+      description="The transcript, note and draft are deleted."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
