@@ -31,7 +31,13 @@ function load(): CuraDB {
   }
   cache = createSeedDB()
   persist(cache)
+  seedSyncHistoryLater()
   return cache
+}
+
+/** Fill in the sync history of the seed records (async: it encrypts and hashes each bundle). */
+function seedSyncHistoryLater() {
+  setTimeout(() => void import('./healthSync').then((m) => m.seedSyncHistory()), 0)
 }
 
 /** Records saved before the "demo"/"sample" wording was dropped: rename it in place. */
@@ -255,6 +261,7 @@ export const actions = {
     cache = createSeedDB()
     persist(cache)
     listeners.forEach((l) => l())
+    seedSyncHistoryLater()
   },
 }
 

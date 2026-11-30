@@ -532,9 +532,9 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
 
                     <div className={cn('flex flex-col items-center gap-3', isWide || !docked ? '-mt-16' : 'mt-1')}>
                       {phase !== 'demo' && <SpeakerToggle speaker={speaker} onChange={setSpeaker} />}
-                      {phase !== 'demo' && (ai.sarvam || ai.gemini) && (
+                      {phase !== 'demo' && (
                         <p className="text-[11.5px] text-muted" data-testid="stt-engine">
-                          {[ai.sarvam && 'Audio is sent to Sarvam AI', ai.gemini && 'Notes by Gemini'].filter(Boolean).join(' · ')}
+                          {[ai.sarvam ? 'Audio is sent to Sarvam AI' : !ai.status.sarvam && 'Sarvam key not set · browser speech', ai.gemini ? 'Notes by Gemini' : !ai.status.gemini && 'Gemini key not set · local notes'].filter(Boolean).join(' · ')}
                         </p>
                       )}
                       {!docked && demoLeft && (

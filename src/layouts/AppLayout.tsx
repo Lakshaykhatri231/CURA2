@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { QueueCaller } from '@/components/queue/QueueCaller'
 import { AIStatus } from '@/components/AIStatus'
+import { StartDemoButton } from '@/components/GuidedDemo'
 import { SHORTCUTS, useHotkeys } from '@/hooks/useHotkeys'
 import { actions } from '@/services/store'
 import { DEMO_DOCTOR } from '@/data/seed'
@@ -65,6 +66,9 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+          <div className="mt-4 px-3">
+            <StartDemoButton size="sm" className="w-full justify-start" />
+          </div>
           <div className="mt-6 px-3">
             <div className="eyebrow mb-1.5 px-3 !text-[10px]">Clinic devices</div>
             {DEVICES.map(({ href, label, Icon }) => (

@@ -45,8 +45,13 @@ const KEYTERMS = [
 /** @param {Record<string, string | undefined>} env */
 export function readConfig(env) {
   const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+  // A key copied unchanged from .env.example ("your_..._here") counts as not set
+  const key = (v) => {
+    const k = clean(v)
+    return k && !/^(your[_-]|<|changeme|placeholder|x{4,})/i.test(k) ? k : undefined
+  }
   return {
-    sarvamKey: clean(env.SARVAM_API_KEY),
+    sarvamKey: key(env.SARVAM_API_KEY),
     sarvamSttModel: clean(env.SARVAM_STT_MODEL) ?? 'saaras:v4',
     // translit: Hindi comes back in Latin script ("4 din se bukhar"), which the
     // live corrections and voice commands understand. Use "codemix" or
@@ -54,7 +59,7 @@ export function readConfig(env) {
     sarvamSttMode: clean(env.SARVAM_STT_MODE) ?? 'translit',
     sarvamTtsModel: clean(env.SARVAM_TTS_MODEL) ?? 'bulbul:v3',
     sarvamTtsSpeaker: clean(env.SARVAM_TTS_SPEAKER) ?? 'shubh',
-    geminiKey: clean(env.GEMINI_API_KEY),
+    geminiKey: key(env.GEMINI_API_KEY),
     // Free-tier models (Gemini API pricing page, Nov 2026). The first is tried
     // first; the others are used if Google refuses it (quota, tier, retired).
     geminiModel: clean(env.GEMINI_MODEL) ?? 'gemini-3.8-flash',

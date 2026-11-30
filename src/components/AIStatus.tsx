@@ -4,12 +4,23 @@ import { cn } from '@/utils/cn'
 
 /**
  * Which AI providers the server has keys for, and a switch to fall back to
- * the local engine. Hidden when no provider is configured.
+ * the local engine. Without keys it says "key not set" and what is used instead.
  */
 export function AIStatus({ className }: { className?: string }) {
   const { status, enabled } = useAI()
   const any = status.sarvam || status.gemini
-  if (!any) return null
+  if (!any)
+    return (
+      <div className={cn('text-[12px]', className)} data-testid="ai-status">
+        <div className="flex items-center gap-1.5 font-medium text-ink-2">
+          <Sparkles className="size-3.5 text-muted" aria-hidden="true" /> AI
+        </div>
+        <ul className="mt-1 space-y-0.5 text-muted">
+          <li>Sarvam · key not set, browser speech used</li>
+          <li>Gemini · key not set, local notes used</li>
+        </ul>
+      </div>
+    )
   const dot = (on: boolean) => <span className={cn('inline-block size-1.5 rounded-full', on ? 'bg-ok' : 'bg-line-strong')} aria-hidden="true" />
   return (
     <div className={cn('text-[12px]', className)} data-testid="ai-status">
@@ -31,10 +42,10 @@ export function AIStatus({ className }: { className?: string }) {
       {(
         <ul className={cn('mt-1 space-y-0.5 text-muted', !enabled && 'opacity-60')}>
           <li className="flex items-center gap-1.5" title={status.models.stt ?? undefined}>
-            {dot(enabled && status.sarvam)} Sarvam · speech {status.sarvam ? '' : '(no key)'}
+            {dot(enabled && status.sarvam)} Sarvam · speech {status.sarvam ? '' : '· key not set'}
           </li>
           <li className="flex items-center gap-1.5" title={status.models.notes ?? undefined}>
-            {dot(enabled && status.gemini)} Gemini · notes {status.gemini ? '' : '(no key)'}
+            {dot(enabled && status.gemini)} Gemini · notes {status.gemini ? '' : '· key not set'}
           </li>
           {!enabled && <li>Off: using the local engine</li>}
         </ul>

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { createBrowserRouter, RouterProvider, ScrollRestoration, Outlet } from 'react-router-dom'
 import { Compass } from 'lucide-react'
 import { ToastProvider } from '@/components/ui/toast'
+import { DemoInvite, GuidedDemoOverlay } from '@/components/GuidedDemo'
 import { AppLayout } from '@/layouts/AppLayout'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { PatientsPage } from '@/pages/PatientsPage'
@@ -25,6 +26,8 @@ function Root() {
     <ToastProvider>
       <ScrollRestoration />
       <Outlet />
+      <GuidedDemoOverlay />
+      <DemoInvite />
     </ToastProvider>
   )
 }

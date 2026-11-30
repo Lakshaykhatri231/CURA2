@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CloudUpload, FileJson, Landmark, Loader2, ShieldCheck } from 'lucide-react'
 import type { SyncRecord } from '@/types'
 import { useDB } from '@/services/store'
-import { syncToNationalRecord } from '@/services/healthSync'
+import { seedSyncHistory, syncToNationalRecord } from '@/services/healthSync'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -18,6 +18,10 @@ export function HealthRecordsPage() {
   const [open, setOpen] = useState<SyncRecord>()
   const [backfill, setBackfill] = useState<{ done: number; total: number }>()
   const log = db.syncLog
+  // Data saved before the sync history existed: fill it in once
+  useEffect(() => {
+    if (!log.length) void seedSyncHistory()
+  }, [log.length])
   const synced = new Set(log.map((r) => `${r.kind}:${r.refId}`))
   const unsynced = [
     ...db.consultations.filter((c) => c.status === 'completed' && !synced.has(`consultation:${c.id}`)).map((c) => ({ kind: 'consultation' as const, id: c.id })),

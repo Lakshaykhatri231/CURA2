@@ -41,7 +41,7 @@ function readEnv() {
 }
 const env = readEnv()
 const KEY = env.SARVAM_API_KEY?.trim()
-if (!KEY) {
+if (!KEY || /^(your[_-]|<|changeme|placeholder)/i.test(KEY)) {
   console.error('SARVAM_API_KEY is not set. Add it to .env (copy .env.example), then run this again.')
   process.exit(1)
 }

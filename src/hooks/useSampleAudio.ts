@@ -82,6 +82,15 @@ export function useSampleAudio(bars = 28) {
     frame.current = requestAnimationFrame(tick)
   }, [bars])
 
+  // Keep the level meter running whenever the audio plays, however it was started
+  useEffect(() => {
+    const a = audio.current
+    if (!a) return
+    const onPlay = () => graph.current && meter()
+    a.addEventListener('play', onPlay)
+    return () => a.removeEventListener('play', onPlay)
+  }, [timing, meter])
+
   /** Play from `from` seconds (or from where it stopped). */
   const play = useCallback(
     (from?: number) => {

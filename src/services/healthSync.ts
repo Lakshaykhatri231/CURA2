@@ -223,3 +223,38 @@ export function syncToNationalRecord(kind: SyncKind, refId: string, onStep?: (i:
   inflight.set(key, job)
   return job.promise
 }
+
+/**
+ * Sync history for the fictional seed data: earlier visits and reports were
+ * shared a few hours after they happened, so the Health Records page has a
+ * past to show. The newest few are left waiting, for "Sync older records".
+ * Runs only while nothing has been synced yet.
+ */
+let seeding: Promise<void> | undefined
+export function seedSyncHistory(keepWaiting = 4) {
+  seeding ??= (async () => {
+    const db = getDB()
+    if (db.syncLog.length) return
+    const items = [
+      ...db.consultations.filter((c) => c.status === 'completed' && c.origin === 'record').map((c) => ({ kind: 'consultation' as const, id: c.id, date: c.date })),
+      ...db.labReports.filter((l) => !l.consultationId || !l.demo).map((l) => ({ kind: 'lab' as const, id: l.id, date: l.date })),
+    ].sort((a, b) => a.date.localeCompare(b.date))
+    const latest = Date.now() - 3600_000
+    const records: SyncRecord[] = []
+    for (const it of items.slice(0, Math.max(0, items.length - keepWaiting))) {
+      const built = buildBundle(db, it.kind, it.id)
+      if (!built) continue
+      // shared 2 to 6 hours after the visit or report
+      const at = new Date(Math.min(latest, new Date(it.date).getTime() + (2 + Math.random() * 4) * 3600_000)).toISOString()
+      const payload = { ...built.bundle, timestamp: at }
+      const { sha256, bytes } = await encryptAndHash(JSON.stringify(payload))
+      records.push({ id: `SYNC-${rand(8)}`, kind: it.kind, refId: it.id, patientId: built.patientId, bundleId: `BNDL-${rand(10)}`, ackId: `ACK-${rand(4)}-${rand(6)}`, sha256, bytes, status: 'synced', at, payload })
+    }
+    // Something was synced for real in the meantime: keep that instead
+    if (getDB().syncLog.length) return
+    for (const r of records.sort((a, b) => a.at.localeCompare(b.at))) actions.appendSync(r)
+  })().finally(() => {
+    seeding = undefined
+  })
+  return seeding
+}

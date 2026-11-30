@@ -14,7 +14,9 @@ Cura is an AI-powered clinical intelligence assistant that lets doctors and nurs
 docker compose up --build
 ```
 
-Open **http://localhost:3000**. No `.env` file is needed: for the demo build, the Sarvam and Gemini keys are set as defaults in `docker-compose.yml`, so voice and Gemini notes work out of the box. A key in `.env` overrides them. To use another port, copy `.env.example` to `.env` and change `CURA_PORT`.
+Open **http://localhost:3000**. No `.env` file and no API keys are needed: the app starts on its main screen, and the features that use a key say **key not set** and fall back to browser speech recognition and the local note engine. No real keys are committed to this repository. To use another port or turn on Sarvam and Gemini, copy `.env.example` to `.env` (it lists every variable) and edit it.
+
+Press **Start guided demo** on the Overview screen (or in the sidebar) to watch one full OPD visit play out on its own, with the 14 key moments highlighted.
 
 Local development (Node 20+):
 
@@ -26,7 +28,7 @@ npm run build      # type-check + production build
 
 ### Optional: Sarvam and Gemini
 
-Cura runs fully without keys. To use the AI providers, copy `.env.example` to `.env` and fill in either or both keys (`.env` is git-ignored; never commit real keys):
+Cura runs fully without keys; the sidebar shows **key not set** for each provider that has none. To use the AI providers, copy `.env.example` to `.env` and replace the placeholder keys with your own (`.env` is git-ignored; never commit real keys):
 
 ```bash
 SARVAM_API_KEY=...   # https://dashboard.sarvam.ai

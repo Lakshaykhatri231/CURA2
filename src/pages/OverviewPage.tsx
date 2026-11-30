@@ -6,6 +6,7 @@ import { DEMO_DOCTOR } from '@/data/seed'
 import { PatientAvatar } from '@/components/PatientAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { StartDemoButton } from '@/components/GuidedDemo'
 import { EmptyState } from '@/components/EmptyState'
 import { QueueBoard } from '@/components/queue/QueueBoard'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -50,57 +51,61 @@ export function OverviewPage() {
   const surname = DEMO_DOCTOR.name.split(' ').slice(-1)[0]
 
   return (
-    <div className="space-y-10">
-      <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-[13.5px] text-muted">{formatLongToday()}</p>
-          <h1 className="display mt-1 text-[34px] sm:text-[40px]">
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-5">
+        <div className="shrink-0">
+          <p className="text-[13px] text-muted">{formatLongToday()}</p>
+          <h1 className="display mt-0.5 text-[28px] sm:text-[32px]">
             {greeting()}, Dr. {surname}.
           </h1>
         </div>
-        <Button size="lg" onClick={() => navigate('/app/consultations/new')} className="self-start md:self-auto">
-          <Mic /> New Consultation
-        </Button>
-      </header>
-
-      {/* Search */}
-      <div className="relative">
-        <label htmlFor="overview-search" className="sr-only">
-          Search patients
-        </label>
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-faint" aria-hidden="true" />
-        <input
-          id="overview-search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && results[0]) navigate(`/app/patients/${results[0].id}`)
-          }}
-          placeholder="Search patients"
-          className="h-14 w-full rounded-xl border border-line bg-surface pl-12 pr-4 text-[15.5px] shadow-soft placeholder:text-faint focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100"
-          autoComplete="off"
-        />
-        {q.trim() && (
-          <div className="absolute inset-x-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-xl border border-line bg-surface shadow-lift">
-            {results.length ? (
-              results.map((p) => (
-                <Link key={p.id} to={`/app/patients/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-paper">
-                  <PatientAvatar name={p.name} id={p.id} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-medium">{p.name}</div>
-                    <div className="truncate text-[12.5px] text-muted">
-                      <span className="font-mono">{p.id}</span> · {p.age} y · {p.conditions.join(', ') || 'No conditions recorded'}
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 text-faint" />
-                </Link>
-              ))
-            ) : (
-              <div className="px-4 py-4 text-[13.5px] text-muted">No patients match “{q}”.</div>
+        <div className="flex w-full flex-col gap-3 md:w-auto md:flex-1 md:flex-row md:items-center md:justify-end">
+          {/* Search */}
+          <div className="relative w-full md:max-w-[440px] md:flex-1">
+            <label htmlFor="overview-search" className="sr-only">
+              Search patients
+            </label>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-faint" aria-hidden="true" />
+            <input
+              id="overview-search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && results[0]) navigate(`/app/patients/${results[0].id}`)
+              }}
+              placeholder="Search patients"
+              className="h-11 w-full rounded-xl border border-line bg-surface pl-11 pr-4 text-[15px] shadow-soft placeholder:text-faint focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100"
+              autoComplete="off"
+            />
+            {q.trim() && (
+              <div className="absolute inset-x-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-xl border border-line bg-surface shadow-lift">
+                {results.length ? (
+                  results.map((p) => (
+                    <Link key={p.id} to={`/app/patients/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-paper">
+                      <PatientAvatar name={p.name} id={p.id} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[14px] font-medium">{p.name}</div>
+                        <div className="truncate text-[12.5px] text-muted">
+                          <span className="font-mono">{p.id}</span> · {p.age} y · {p.conditions.join(', ') || 'No conditions recorded'}
+                        </div>
+                      </div>
+                      <ChevronRight className="size-4 text-faint" />
+                    </Link>
+                  ))
+                ) : (
+                  <div className="px-4 py-4 text-[13.5px] text-muted">No patients match “{q}”.</div>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <StartDemoButton size="md" />
+            <Button onClick={() => navigate('/app/consultations/new')}>
+              <Mic /> New Consultation
+            </Button>
+          </div>
+        </div>
+      </header>
 
       <QueueBoard />
 

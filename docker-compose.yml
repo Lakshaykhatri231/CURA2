@@ -12,21 +12,23 @@ services:
       - api
     restart: unless-stopped
 
-  # Sarvam + Gemini proxy. For the demo build the keys are set here as defaults,
-  # so `docker compose up` runs with both providers on. A key in .env or the
-  # shell overrides them; without any key the app runs on its local engine.
+  # Sarvam + Gemini proxy. No keys are needed: without them it answers
+  # "key not set" and the app uses browser speech and its local note engine.
+  # To turn the providers on, put your own keys in .env (see .env.example).
   api:
     build:
       context: .
       target: api
     image: cura-api:latest
     environment:
-      SARVAM_API_KEY: ${SARVAM_API_KEY:-sk_w5d53jes_0gmfnKOxslb7U5YjTRzvUyPk}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-}
       SARVAM_STT_MODE: ${SARVAM_STT_MODE:-}
       SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-}
       SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-AIzaSyD2TUmiQFtI7b4IIfcBU4birP1yz4Spg1o}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
+      SARVAM_BASE_URL: ${SARVAM_BASE_URL:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-}
     restart: unless-stopped
