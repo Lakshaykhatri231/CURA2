@@ -48,9 +48,9 @@ if (!KEY) {
 const BASE = (env.SARVAM_BASE_URL?.trim() || 'https://api.sarvam.ai').replace(/\/$/, '')
 const MODEL = env.SARVAM_TTS_MODEL?.trim() || 'bulbul:v3'
 const VOICE = { Doctor: env.SAMPLE_DOCTOR_VOICE?.trim() || 'kavya', Patient: env.SAMPLE_PATIENT_VOICE?.trim() || 'amit' }
-const PACE = { Doctor: 1.0, Patient: 0.95 }
+const PACE = { Doctor: 1.1, Patient: 1.0 }
 const RATE = 24000
-const LEAD_IN_MS = 700
+const LEAD_IN_MS = 400
 
 /* ---------- Sarvam text-to-speech, one line at a time ---------- */
 
