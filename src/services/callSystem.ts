@@ -10,6 +10,7 @@
  *      every call is also POSTed there as JSON for a display/PA controller.
  */
 import type { CallEvent } from '@/types'
+import { aiActive, speakWithSarvam } from './ai'
 
 const HARDWARE_URL = (import.meta.env.VITE_CALL_SYSTEM_URL as string | undefined)?.trim() || undefined
 const CHANNEL = 'cura-calls'
@@ -95,12 +96,27 @@ export function playChime() {
 
 /** Spoken announcement in English, then Hindi. */
 export function speakCall(call: CallEvent) {
-  if (typeof speechSynthesis === 'undefined') return
   const first = call.patientName.split(' ')[0]
-  const lines: [string, string][] = [
+  const lines: [string, 'en-IN' | 'hi-IN'][] = [
     [`Token number ${call.token}. ${call.patientName}, please proceed to ${call.room}.`, 'en-IN'],
     [`टोकन नंबर ${call.token}. ${first} जी, कृपया ${call.room.replace('OPD Room', 'ओपीडी कमरा')} में आइए।`, 'hi-IN'],
   ]
+  // Sarvam's Indian voices when the server has a key; the browser's voices otherwise
+  if (aiActive().sarvam) {
+    void (async () => {
+      try {
+        for (const [text, lang] of lines) await speakWithSarvam(text, lang)
+      } catch {
+        speakWithBrowser(lines)
+      }
+    })()
+    return
+  }
+  speakWithBrowser(lines)
+}
+
+function speakWithBrowser(lines: [string, string][]) {
+  if (typeof speechSynthesis === 'undefined') return
   speechSynthesis.cancel()
   const voices = speechSynthesis.getVoices()
   for (const [text, lang] of lines) {

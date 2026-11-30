@@ -151,7 +151,12 @@ export interface NoteSection {
 
 export interface ClinicalNote {
   generatedAt: string
-  engine: 'local-demo'
+  /** Who drafted it: the local rule-based engine, or Gemini (checked against the transcript) */
+  engine: 'local-demo' | 'gemini'
+  /** Gemini model version, when engine is 'gemini' */
+  model?: string
+  /** Why Gemini was not used, when it was configured but failed */
+  fallbackReason?: string
   sections: NoteSection[]
   /** Lines left out of the note */
   excluded?: { offTopic: number; commands: number }

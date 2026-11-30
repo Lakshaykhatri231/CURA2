@@ -24,6 +24,27 @@ npm run dev        # http://localhost:3000
 npm run build      # type-check + production build
 ```
 
+### Optional: Sarvam and Gemini
+
+Cura runs fully without keys. To use the AI providers, copy `.env.example` to `.env` and fill in either or both keys (`.env` is git-ignored; never commit real keys):
+
+```bash
+SARVAM_API_KEY=...   # https://dashboard.sarvam.ai
+GEMINI_API_KEY=...   # https://aistudio.google.com/apikey
+```
+
+Restart `npm run dev` (or `docker compose up --build`). The sidebar's **AI engines** block shows what is connected and has a switch to fall back to the local engine.
+
+| Provider | Used for | Falls back to |
+|---|---|---|
+| **Sarvam** `saaras:v4` | Live mic speech-to-text, tuned for Hindi/Hinglish (returned in Latin script so live corrections and *"Cura, report kholo"* keep working) | Browser speech recognition |
+| **Sarvam** `bulbul:v3` | Token-call announcements in Indian English and Hindi | Browser voices |
+| **Gemini** `gemini-3.8-flash` (free tier; falls back to `gemini-3.5-flash-lite`, then `gemini-3.6-flash`) | Drafting the clinical note as structured JSON, with a transcript line cited for every statement | Local rule-based engine |
+
+**Keys never reach the browser.** The app calls same-origin `/api/ai/*`; a small proxy (`server/ai.mjs`, no dependencies) adds the key on the server. In development it runs inside Vite; in Docker it is the separate `api` service. Only the minimum is sent: Gemini gets age, sex, conditions, allergies, current medicines and the clinical lines of the transcript, never the patient's name, phone or health ID, and never small talk or voice commands.
+
+**Gemini's draft is checked before it is shown:** citations to lines that do not exist or were left out are dropped; a section with no valid citation is flagged; an assessment the doctor did not dictate is flagged; a medicine that was never said and has no source line is left out; a medicine the doctor said to avoid or stop is moved to precautions; report values and medical history always come from the records, not the model. If Gemini fails, the local draft is used and the screen says so.
+
 > **Voice input** uses the browser's Web Speech API, which works in **Chrome and Edge** (desktop and Android). Use `localhost` or HTTPS so the microphone is allowed. In browsers without speech recognition, the consultation screen offers a clearly labelled **demo mode** that types out a sample Hinglish consultation. It is never presented as a recording.
 
 ## The demo journey
@@ -53,8 +74,9 @@ Everything persists in `localStorage`. Use **Reset demo data** in the sidebar to
 | Layer | Implementation |
 |---|---|
 | UI | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn-style primitives (`cva`), Framer Motion, Lucide, Recharts |
-| Speech → text | Web Speech API (`en-IN`, `hi-IN`; Hinglish via `en-IN`), with auto-restart and a real microphone level meter (Web Audio) |
-| Clinical structuring | `src/services/clinicalEngine.ts`: a deterministic, rule-based extractor with an English/Hinglish/Devanagari lexicon. It reports only what was said or what is on record and flags the rest. |
+| Speech → text | Sarvam `saaras:v4` when a key is set (`src/hooks/useSarvamDictation.ts`: utterances split on pauses, sent in order through the proxy); otherwise the Web Speech API (`en-IN`, `hi-IN`) with auto-restart |
+| AI proxy | `server/ai.mjs`: `/api/ai/status`, `/stt`, `/tts`, `/note`. Holds the Sarvam and Gemini keys server-side; runs in Vite during development and as the `api` container in Docker |
+| Clinical structuring | `src/services/clinicalEngine.ts`: a deterministic, rule-based extractor with an English/Hinglish/Devanagari lexicon. It reports only what was said or what is on record and flags the rest. With a key, `src/services/aiNotes.ts` asks Gemini for the note and checks every citation against the transcript |
 | History Q&A | `src/services/historyAssistant.ts`: intent parsing over the selected patient's records only, returning the source record IDs it used |
 | Records | `src/services/store.ts`: a local-first store in `localStorage`, scoped by patient; other tabs (display, nurse station) stay in sync through `storage` events |
 | Queue & calling | `src/services/queue.ts`, `src/services/callSystem.ts`: today's tokens, the 30 s auto-call, chime + speech announcement, `BroadcastChannel` to the display, optional POST to real hardware (`VITE_CALL_SYSTEM_URL`) |
@@ -65,7 +87,7 @@ Everything persists in `localStorage`. Use **Reset demo data** in the sidebar to
 | Highlighting | `src/services/highlight.ts`: red/green/bold clinical keywords, on screen, in print and in the PDF |
 | Health record sync | `src/services/healthSync.ts`: **simulated** ABDM-style FHIR bundle, real WebCrypto encryption and hashing, local acknowledgement log |
 | PDF | `src/services/pdf.ts`: vector PDF via jsPDF |
-| Serving | Multi-stage Docker build → nginx on port 3000 with SPA fallback |
+| Serving | Multi-stage Docker build → nginx on port 3000 with SPA fallback; `/api/ai/*` forwarded to the `api` container |
 
 ```
 src/
@@ -80,7 +102,7 @@ src/
 
 **Simulations are labelled.** The waiting-room display, nurse station and national health-record sync are simulated in the browser. Cura is **not** connected to ABDM, NHA or any government system, and the ABHA numbers are fictional. Without `VITE_CALL_SYSTEM_URL`, no hospital hardware is contacted.
 
-**No external AI service is called in this prototype.** All structuring is local and deterministic, and is labelled as a demo engine in the UI. The services are written so that an LLM-backed implementation can replace them behind the same interfaces in a later round.
+**External AI is opt-in.** Without keys nothing leaves the browser except the optional hardware call. With keys, audio goes to Sarvam and the clinical lines of the transcript go to Gemini, as shown on the consultation screen. The History assistant stays local.
 
 **Safety by design:** notes are editable section by section. Prescriptions stay labelled as drafts until the doctor explicitly approves them. Missing or uncertain medication details block or flag approval. Allergies are cross-checked. History answers cite their source records. All data is fictional and labelled as such.
 

@@ -156,6 +156,15 @@ export function NotesReview({ c, patient, db, readOnly = false }: { c: Consultat
                 <span className="text-[12.5px] text-muted">
                   Generated {formatTime(note.generatedAt)} from {transcript.length} lines{c.inputMode === 'demo' ? ' (demo text)' : ''}
                 </span>
+                {note.engine === 'gemini' ? (
+                  <Badge tone="brand" size="sm">
+                    <span title={`Drafted by ${note.model ?? 'Gemini'}; every line checked against the transcript`}>Drafted by Gemini · checked against transcript</span>
+                  </Badge>
+                ) : note.fallbackReason ? (
+                  <Badge tone="warn" size="sm">
+                    <span title={note.fallbackReason}>Gemini unavailable · local engine used</span>
+                  </Badge>
+                ) : null}
               </div>
               <div className="flex items-center gap-1.5">
                 <PanelButton icon={<MessagesSquare />} label="Transcript" hotkey="T" count={transcript.length} active={panel === 'transcript'} onClick={() => setPanel((p) => (p === 'transcript' ? undefined : 'transcript'))} />

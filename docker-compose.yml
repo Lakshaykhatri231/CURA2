@@ -2,9 +2,30 @@ services:
   cura:
     build:
       context: .
+      target: web
       args:
         VITE_CALL_SYSTEM_URL: ${VITE_CALL_SYSTEM_URL:-}
     image: cura:latest
     ports:
       - "${CURA_PORT:-3000}:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # Sarvam + Gemini proxy. Keys are optional: without them the app runs on its
+  # local engine. Compose reads them from .env (never committed) or the shell.
+  api:
+    build:
+      context: .
+      target: api
+    image: cura-api:latest
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
     restart: unless-stopped

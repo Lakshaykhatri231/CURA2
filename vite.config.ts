@@ -1,7 +1,8 @@
-import { defineConfig, type Connect, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import { createAIHandler } from './server/ai.mjs'
 
 const root = import.meta.dirname
 
@@ -26,8 +27,23 @@ function appFallback(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [appFallback(), react(), tailwindcss()],
+/**
+ * Sarvam + Gemini proxy (server/ai.mjs) on /api/ai/*. Keys are read from .env
+ * here on the server side; they are not VITE_-prefixed, so they never reach
+ * the browser bundle.
+ */
+function aiProxy(env: Record<string, string>): Plugin {
+  const handler = createAIHandler({ ...env, ...process.env })
+  const mw: Connect.NextHandleFunction = (req, res, next) => void handler(req, res, next)
+  return {
+    name: 'cura-ai-proxy',
+    configureServer: (server) => void server.middlewares.use(mw),
+    configurePreviewServer: (server) => void server.middlewares.use(mw),
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [aiProxy(loadEnv(mode, root, '')), appFallback(), react(), tailwindcss()],
   resolve: {
     alias: { '@': path.resolve(root, 'src') },
   },
@@ -39,4 +55,4 @@ export default defineConfig({
     assetsDir: 'static',
     rollupOptions: { input: { home: path.resolve(root, 'index.html'), app: path.resolve(root, 'app.html') } },
   },
-})
+}))

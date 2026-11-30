@@ -27,6 +27,8 @@ import { deliverDemoReport } from '@/services/reports'
 import { queueEntryFor, scheduleNextCall } from '@/services/queue'
 import { openingQuestions, screeningQuestions } from '@/services/visitBriefing'
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition'
+import { useSarvamDictation } from '@/hooks/useSarvamDictation'
+import { useAI } from '@/services/ai'
 import { useAudioLevel } from '@/hooks/useAudioLevel'
 import { useHotkeys } from '@/hooks/useHotkeys'
 import { SAMPLE_CONSULTATION } from '@/data/sampleConsultation'
@@ -60,6 +62,15 @@ const GEN_STEPS = [
   'Linking every fact to its source',
   'Flagging missing information',
 ]
+const GEMINI_STEPS = [
+  'Reading the transcript',
+  'Leaving out small talk and voice commands',
+  'Matching against patient records and today’s reports',
+  'Drafting the note with Gemini',
+  'Checking every line Gemini cites against the transcript',
+  'Flagging anything unconfirmed',
+]
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const HOLD_MS = 400
 
@@ -105,12 +116,18 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     }
   }, [])
 
-  const onFinal = useCallback((text: string) => {
-    appendTranscript(c.id, { speaker: speakerRef.current, text, lang: lang.sr })
+  const ai = useAI()
+  const onFinal = useCallback((text: string, who?: Speaker) => {
+    appendTranscript(c.id, { speaker: who ?? speakerRef.current, text, lang: lang.sr })
   }, [c.id, lang.sr])
-  const speech = useSpeechRecognition({ lang: lang.sr, onFinal })
-  const audio = useAudioLevel(phase === 'listening')
-  const level = phase === 'listening' ? Math.max(0, ...audio.levels) : 0
+  const browserSpeech = useSpeechRecognition({ lang: lang.sr, onFinal })
+  // Sarvam when the server has a key; the speaker is captured when each utterance ends
+  const sarvamSpeech = useSarvamDictation<Speaker>({ lang: lang.sr, onFinal, context: () => speakerRef.current })
+  const speech = ai.sarvam ? sarvamSpeech : browserSpeech
+  const steps = ai.gemini ? GEMINI_STEPS : GEN_STEPS
+  // With Sarvam the dictation hook already holds the mic and reports its level
+  const audio = useAudioLevel(phase === 'listening' && !ai.sarvam)
+  const level = phase === 'listening' ? (ai.sarvam ? sarvamSpeech.level : Math.max(0, ...audio.levels)) : 0
   const busy = phase === 'processing' || phase === 'generating'
 
   /* ---------- reports & voice commands ---------- */
@@ -212,18 +229,22 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
     setPanel(undefined)
     scheduleNextCall(c.id)
     setPhase('processing')
-    setTimeout(() => {
+    void (async () => {
+      // Sarvam: wait for the last utterance to come back before writing notes
+      await Promise.all([ai.sarvam ? sarvamSpeech.flush() : null, sleep(800)])
       setPhase('generating')
-      GEN_STEPS.forEach((_, i) => setTimeout(() => setGenStep(i + 1), (i + 1) * 380))
-      setTimeout(() => {
-        try {
-          generateNotes(c.id)
-        } catch {
-          toast({ tone: 'warn', title: 'Could not generate notes', body: 'Please try again.' })
-          setPhase('paused')
-        }
-      }, GEN_STEPS.length * 380 + 350)
-    }, 800)
+      setGenStep(0)
+      // With Gemini the last step stays active until the draft is back
+      const shown = ai.gemini ? steps.length - 1 : steps.length
+      steps.slice(0, shown).forEach((_, i) => setTimeout(() => setGenStep(i + 1), (i + 1) * 380))
+      try {
+        const [note] = await Promise.all([generateNotes(c.id, { gemini: ai.gemini }), sleep(steps.length * 380 + 350)])
+        if (note.fallbackReason) toast({ tone: 'warn', title: 'Gemini unavailable: local engine used', body: note.fallbackReason })
+      } catch {
+        toast({ tone: 'warn', title: 'Could not generate notes', body: 'Please try again.' })
+        setPhase('paused')
+      }
+    })()
   }
 
   const togglePanel = (p: Panel) => setPanel((r) => (r === p ? undefined : p))
@@ -459,7 +480,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                       <Sparkles className="size-8 text-brand-600" />
                     </span>
                     <ol className="w-full space-y-2.5">
-                      {(phase === 'processing' ? ['Finalising transcript'] : GEN_STEPS).map((s, i) => {
+                      {(phase === 'processing' ? [ai.sarvam && sarvamSpeech.pending ? 'Waiting for Sarvam to finish the last line' : 'Finalising transcript'] : steps).map((s, i) => {
                         const done = phase === 'generating' && i < genStep
                         const active = phase === 'processing' || i === genStep
                         return (
@@ -474,7 +495,7 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
                 ) : (
                   <motion.div key="mic" layout initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="flex w-full flex-col items-center">
                     <div className={cn('transition-transform duration-500', docked && !isWide && 'scale-[0.62] -my-24', isWide && panel && 'scale-[0.82]')}>
-                      <MicButton size="xl" levels={audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
+                      <MicButton size="xl" levels={ai.sarvam ? sarvamSpeech.levels : audio.levels} state={listening ? 'listening' : phase === 'demo' ? 'demo' : phase === 'paused' ? 'paused' : 'ready'} level={level} supported={speech.supported} onToggle={toggleMic} />
                     </div>
                     <p className="sr-only" aria-live="polite">
                       {micLabel}
@@ -482,6 +503,12 @@ export function LiveCapture({ c, patient, db }: { c: Consultation; patient: Pati
 
                     <div className={cn('flex flex-col items-center gap-3', isWide || !docked ? '-mt-16' : 'mt-1')}>
                       {phase !== 'demo' && <SpeakerToggle speaker={speaker} onChange={setSpeaker} />}
+                      {phase !== 'demo' && (
+                        <p className="text-[11.5px] text-muted" data-testid="stt-engine">
+                          {ai.sarvam ? 'Speech to text: Sarvam AI (audio is sent to Sarvam)' : 'Speech to text: this browser'}
+                          {ai.gemini ? ' · Notes: Gemini, checked against the transcript' : ''}
+                        </p>
+                      )}
                       {!docked && demoLeft && (
                         <button onClick={playDemo} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink">
                           <Play className="size-3.5" /> Play sample

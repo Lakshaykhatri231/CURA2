@@ -6,6 +6,7 @@ import type { Consultation, Prescription, TranscriptSegment } from '@/types'
 import { actions, getDB } from './store'
 import { buildPrescriptionDraft, extract, generateClinicalNote, isOffTopic, keyFindings, vitalsFromExtraction } from './clinicalEngine'
 import { detectCorrection, undoCorrection } from './corrections'
+import { draftNoteWithGemini } from './aiNotes'
 import { parseVoiceCommand } from './voiceCommands'
 import { uid } from '@/utils/ids'
 
@@ -81,12 +82,21 @@ export function removeTranscriptSegment(consultationId: string, segId: string) {
 }
 
 /** End capture and generate the structured note. */
-export function generateNotes(consultationId: string) {
+export async function generateNotes(consultationId: string, opts: { gemini?: boolean } = {}) {
   const db = getDB()
   const c = db.consultations.find((x) => x.id === consultationId)
   const patient = c && db.patients.find((p) => p.id === c.patientId)
   if (!c || !patient) throw new Error('Consultation not found')
-  const { note, extraction } = generateClinicalNote(patient, c.transcript ?? [], db, c.date, c.id)
+  const generated = generateClinicalNote(patient, c.transcript ?? [], db, c.date, c.id)
+  const { extraction } = generated
+  let note = generated.note
+  if (opts.gemini) {
+    try {
+      note = await draftNoteWithGemini(patient, c.transcript ?? [], getDB(), c.id, note)
+    } catch (err) {
+      note = { ...note, fallbackReason: err instanceof Error ? err.message : 'Gemini request failed' }
+    }
+  }
   const complaint = note.sections.find((s) => s.key === 'chiefComplaint')?.content.replace(/\.$/, '') ?? ''
   actions.patchConsultation(consultationId, { note, status: 'notes-review', chiefComplaint: complaint })
   const v = vitalsFromExtraction(extraction, patient.id, c.id, c.date)
